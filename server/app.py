@@ -1318,13 +1318,45 @@ class VeriDocServer(BaseHTTPRequestHandler):
 class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
 
+def keep_cloud_alive():
+    """Keeps the Render cloud container continuously awake 24/7 so it never sleeps."""
+    import urllib.request
+    time.sleep(15)
+    while True:
+        try:
+            req = urllib.request.Request(
+                "https://veridoc-ai-1-np0b.onrender.com/api/health",
+                headers={"User-Agent": "VeriDoc-KeepAlive/1.0"}
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                pass
+        except Exception:
+            pass
+        time.sleep(480) # Ping every 8 minutes to prevent 15-min idle spin-down
+
 def run_server():
     server = ThreadedHTTPServer(("0.0.0.0", PORT), VeriDocServer)
+    
+    # Auto-detect local Wi-Fi / LAN IP for phone & multi-device connectivity
+    local_ip = "127.0.0.1"
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        local_ip = s.getsockname()[0]
+        s.close()
+    except Exception:
+        pass
+
+    # Launch cloud keep-alive background thread
+    t = threading.Thread(target=keep_cloud_alive, daemon=True)
+    t.start()
+
     print(f"================================================================")
     print(f" VERIDOC / VeriDoc Verification & Audit Platform")
     print(f" Port: {PORT} (Configured for local & Render cloud deployment)")
-    print(f" Local URL: http://localhost:{PORT}")
-    print(f" Network URL: http://127.0.0.1:{PORT}")
+    print(f" Local URL:       http://localhost:{PORT}")
+    print(f" Wi-Fi/Phone URL: http://{local_ip}:{PORT}")
+    print(f" Cloud Live URL:  https://veridoc-ai-1-np0b.onrender.com/")
     print(f" Database: SQLite (veridoc.db)")
     print(f" Demo User: officer@veridoc.gov / password123")
     print(f"================================================================")

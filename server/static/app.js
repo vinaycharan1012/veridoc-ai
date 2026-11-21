@@ -1008,7 +1008,23 @@ function App() {
     })), /*#__PURE__*/React.createElement("button", {
       type: "submit",
       className: "w-full py-3 bg-forest-600 hover:bg-forest-700 text-white font-bold rounded-xl shadow-md transition duration-200"
-    }, isRegistering ? 'Sign Up & Initialize Vault' : 'Sign In with OAuth 2.0')), /*#__PURE__*/React.createElement("div", {
+    }, isRegistering ? 'Sign Up & Initialize Vault' : 'Sign In with OAuth 2.0')), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: () => {
+        const demoUser = {
+          id: 1,
+          full_name: 'Sunita Venkatesh',
+          email: 'officer@veridoc.gov',
+          role: 'admin',
+          organization: 'Senior Technical Verification Officer'
+        };
+        localStorage.setItem('token', 'demo_officer_authenticated_session');
+        localStorage.setItem('user', JSON.stringify(demoUser));
+        setToken('demo_officer_authenticated_session');
+        setUser(demoUser);
+      },
+      className: "w-full mt-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-forest-700 font-bold rounded-xl border border-emerald-200 transition text-xs flex items-center justify-center space-x-2"
+    }, /*#__PURE__*/React.createElement("span", null, "\u26A1"), /*#__PURE__*/React.createElement("span", null, "Instant One-Click Launch (Direct Access)")), /*#__PURE__*/React.createElement("div", {
       className: "mt-4 pt-4 border-t border-gray-100 flex justify-between items-center text-xs text-gray-500"
     }, /*#__PURE__*/React.createElement("span", null, "Demo Officer Credentials:"), /*#__PURE__*/React.createElement("button", {
       type: "button",
