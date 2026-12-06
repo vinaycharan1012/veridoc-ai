@@ -24,6 +24,7 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -51,7 +52,11 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private SwipeRefreshLayout swipeRefreshLayout;
     private LinearLayout offlineContainer;
+    private LinearLayout liveSyncHeader;
+    private TextView tvJavaSyncStatus;
     private Button btnRetry;
+    private VeriDocSyncManager syncManager;
+    private VeriDocBridge javaBridge;
 
     // File Chooser for Biometric Selfies & Document Verification
     private ValueCallback<Uri[]> fileUploadCallback;
@@ -71,7 +76,42 @@ public class MainActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBar);
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         offlineContainer = findViewById(R.id.offlineContainer);
+        liveSyncHeader = findViewById(R.id.liveSyncHeader);
+        tvJavaSyncStatus = findViewById(R.id.tvJavaSyncStatus);
         btnRetry = findViewById(R.id.btnRetry);
+
+        // Initialize Native Java Auto-Sync Engine (Every 1m, 1h, 1d)
+        syncManager = new VeriDocSyncManager(APP_URL, snapshot -> {
+            if (tvJavaSyncStatus != null) {
+                String summaryText = String.format(
+                        Locale.getDefault(),
+                        "LIVE • %d Logins | %d Apps | %d Fake Caught (1m:%d 1h:%d)",
+                        snapshot.totalLogins,
+                        snapshot.totalApplicants,
+                        snapshot.fakeDocumentsCaught,
+                        snapshot.minuteCycles,
+                        snapshot.hourlyCycles
+                );
+                tvJavaSyncStatus.setText(summaryText);
+            }
+            if (webView != null) {
+                String jsCall = "window.onVeriDocJavaSync && window.onVeriDocJavaSync(" + snapshot.toBridgeJson() + ");";
+                webView.evaluateJavascript(jsCall, null);
+            }
+        });
+        javaBridge = new VeriDocBridge(this, syncManager);
+
+        if (liveSyncHeader != null) {
+            liveSyncHeader.setOnClickListener(v -> {
+                if (syncManager != null) {
+                    syncManager.triggerImmediateSync("minute");
+                }
+                if (webView != null) {
+                    webView.evaluateJavascript("window.openVeriDocTracking && window.openVeriDocTracking();", null);
+                }
+                Toast.makeText(MainActivity.this, "Live Tracking & Sync Refreshed", Toast.LENGTH_SHORT).show();
+            });
+        }
 
         // Setup Swipe Refresh
         swipeRefreshLayout.setColorSchemeResources(R.color.forest_primary, R.color.emerald_accent);
@@ -110,6 +150,11 @@ public class MainActivity extends AppCompatActivity {
             webView.loadUrl(LOCAL_APP_URL);
         } else {
             webView.restoreState(savedInstanceState);
+        }
+
+        // Start native Java 1m / 1h / 1d background sync engine
+        if (syncManager != null) {
+            syncManager.start();
         }
     }
 
@@ -172,7 +217,12 @@ public class MainActivity extends AppCompatActivity {
 
         // Custom User-Agent with VeriDoc App identification
         String defaultUa = settings.getUserAgentString();
-        settings.setUserAgentString(defaultUa + " VeriDocApp/1.0.0 (Android)");
+        settings.setUserAgentString(defaultUa + " VeriDocApp/1.0.0 (Android Java)");
+
+        // Register Java @JavascriptInterface Bridge
+        if (javaBridge != null) {
+            webView.addJavascriptInterface(javaBridge, "VeriDocAndroid");
+        }
 
         // Client for page navigation & offline handling
         webView.setWebViewClient(new WebViewClient() {
@@ -311,6 +361,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         webView.saveState(outState);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (syncManager != null) {
+            syncManager.shutdown();
+        }
+        super.onDestroy();
     }
 }
 

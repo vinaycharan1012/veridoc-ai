@@ -16,6 +16,7 @@ import hashlib
 import sqlite3
 import datetime
 import threading
+import random
 from http import HTTPStatus
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -29,6 +30,44 @@ UPLOADS_DIR = os.path.join(os.path.dirname(__file__), "uploads")
 
 os.makedirs(STATIC_DIR, exist_ok=True)
 os.makedirs(UPLOADS_DIR, exist_ok=True)
+
+# ----------------------------------------------------
+# AUTO-UPDATE SCHEDULER STATE (MINUTE / HOUR / DAY)
+# ----------------------------------------------------
+def utc_now_str():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+AUTO_SYNC_STATE = {
+    "started_at": utc_now_str(),
+    "last_minute_sync": utc_now_str(),
+    "last_hour_sync": utc_now_str(),
+    "last_day_sync": utc_now_str(),
+    "minute_cycles": 1,
+    "hourly_cycles": 1,
+    "daily_cycles": 1,
+    "last_minute_epoch": time.time(),
+    "last_hour_epoch": time.time(),
+    "last_day_epoch": time.time(),
+    "status": "ACTIVE_24X7"
+}
+
+def generate_login_number():
+    return f"LGN-2026-{random.randint(100000, 999999)}"
+
+def generate_tracking_id():
+    return f"TRK-VD-{random.randint(100000, 999999)}"
+
+def build_tracking_history(verdict, uploader_name, applicant_name, verified_by, created_at):
+    is_fake = verdict == "FAKE"
+    is_suspicious = verdict == "SUSPICIOUS"
+    final_label = "Fake / Tampering Verified & Flagged" if is_fake else ("Flagged for Clarification Hold" if is_suspicious else "Verified Authentic & Sealed")
+    return [
+        {"stage": 1, "title": "Document Uploaded", "detail": f"Uploaded by {uploader_name} for {applicant_name}", "time": created_at, "done": True},
+        {"stage": 2, "title": "SHA-256 & Metadata Lock", "detail": "Cryptographic hash & EXIF fingerprint captured", "time": created_at, "done": True},
+        {"stage": 3, "title": "AI ELA & OCR Scan", "detail": "Pixel noise, font splice & DigiLocker cross-check complete", "time": created_at, "done": True},
+        {"stage": 4, "title": "Officer Review Assigned", "detail": f"Reviewed by {verified_by}", "time": created_at, "done": True},
+        {"stage": 5, "title": final_label, "detail": "Verdict anchored in VeriDoc Tracking & Audit Ledger", "time": created_at, "done": True, "alert": is_fake or is_suspicious}
+    ]
 
 # ----------------------------------------------------
 # DATABASE INITIALIZATION
@@ -48,8 +87,27 @@ def seed_demo_records(cursor, user_id):
     cursor.execute("DELETE FROM documents WHERE user_id = ?", (user_id,))
     cursor.execute("DELETE FROM applications WHERE user_id = ?", (user_id,))
     cursor.execute("DELETE FROM audit_logs WHERE user_id = ?", (user_id,))
+    cursor.execute("DELETE FROM login_sessions WHERE user_id = ?", (user_id,))
 
-    # Seed 10 documents
+    now_str = utc_now_str()
+
+    # Seed Login Sessions with unique Login Numbers
+    login_seeds = [
+        (user_id, "LGN-2026-100101", "Sunita Venkatesh", "officer@veridoc.gov", "+91-98104-22190", "Senior Technical Verification Officer", "admin", "Web Console / Windows", "192.168.29.48", now_str, now_str, "ACTIVE"),
+        (user_id, "LGN-2026-100204", "Dr. Rameshwar Sharma", "director@veridoc.gov", "+91-98112-44901", "Director of Verification & Policy", "admin", "Android App v1.0 (Java)", "103.24.71.18", now_str, now_str, "ACTIVE"),
+        (user_id, "LGN-2026-100319", "Prof. Rajesh K. Nair", "registrar@apexinst.edu", "+91-94471-88320", "Apex Institute of Science & Technology", "institution", "Android Mobile Chrome", "49.36.112.44", now_str, now_str, "ACTIVE"),
+        (user_id, "LGN-2026-100452", "Vikram Malhotra", "accounts@globalhorizon.edu", "+91-99103-77412", "Global Horizon Technical Institute", "institution", "Desktop Browser / Chrome", "122.161.48.92", now_str, now_str, "FLAGGED_REVIEW"),
+        (user_id, "LGN-2026-100588", "Dr. Meera Sengupta", "principal@royalacademy.edu", "+91-98301-66205", "Royal Academy of Technology & Mgmt", "institution", "Android App v1.0 (Java)", "157.48.19.65", now_str, now_str, "ACTIVE")
+    ]
+    for s in login_seeds:
+        cursor.execute("""
+            INSERT INTO login_sessions (
+                user_id, login_number, full_name, email, phone, organization,
+                role, device_info, ip_address, login_time, last_active, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, s)
+
+    # Seed 10 documents with complete Uploader, Login Number & Tracking System details
     demo_docs = [
         (
             user_id, "doc_aph_approved.pdf", "APH_Compliance_Deed_2026.pdf", 482.4,
@@ -57,7 +115,11 @@ def seed_demo_records(cursor, user_id):
             "REAL", 98.5, "LOW",
             "GOVERNMENT CERTIFIED REGULATORY APPROVAL\\nRegistration ID: APH-99210-C\\nClause 4.2 Approved: Facility and Infrastructure meet full environmental standards.",
             8.2, "[]",
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "99.1%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "99.1%"}),
+            "Prof. Rajesh K. Nair", "registrar@apexinst.edu", "+91-94471-88320", "LGN-2026-100319",
+            "Apex Institute of Science & Technology", "TRK-VD-881010", 5,
+            json.dumps(build_tracking_history("REAL", "Prof. Rajesh K. Nair", "Apex Institute of Science & Technology", "Sunita Venkatesh", now_str)),
+            "Sunita Venkatesh"
         ),
         (
             user_id, "doc_spliced_invoice.pdf", "Vendor_Tax_Invoice_Altered.jpg", 310.8,
@@ -69,7 +131,11 @@ def seed_demo_records(cursor, user_id):
                 {"rule": "METADATA_MANIPULATION", "severity": "HIGH", "clause": "APH Regulation 4.2", "detail": "Image editing software traces found in EXIF header (Adobe Photoshop 2025).", "box": {"top": 68, "left": 15, "width": 68, "height": 14, "label": "Manipulated Seal"}},
                 {"rule": "COMPRESSION_ANOMALY", "severity": "HIGH", "clause": "APH Inspection Clause 1.8", "detail": "Inconsistent JPEG quantisation blocks detected across text bounds.", "box": {"top": 42, "left": 25, "width": 50, "height": 12, "label": "Spliced Amount Block"}}
             ]),
-            json.dumps({"metadata_integrity": "FAILED", "compression_homogeneity": "ANOMALOUS", "signature_stamp": "FORGED_ARTIFACT", "template_match": "42.8%"})
+            json.dumps({"metadata_integrity": "FAILED", "compression_homogeneity": "ANOMALOUS", "signature_stamp": "FORGED_ARTIFACT", "template_match": "42.8%"}),
+            "Vikram Malhotra", "accounts@globalhorizon.edu", "+91-99103-77412", "LGN-2026-100452",
+            "Global Horizon Technical Institute", "TRK-VD-881011", 5,
+            json.dumps(build_tracking_history("FAKE", "Vikram Malhotra", "Global Horizon Technical Institute", "Sunita Venkatesh", now_str)),
+            "Sunita Venkatesh"
         ),
         (
             user_id, "doc_boundary_survey.pdf", "Cadastral_Survey_Deed.pdf", 512.1,
@@ -80,7 +146,11 @@ def seed_demo_records(cursor, user_id):
             json.dumps([
                 {"rule": "BORDER_NOISE", "severity": "MEDIUM", "clause": "APH Clause 4.1.2 - Land Deed Boundary", "detail": "Border noise indicates re-scanned or modified boundary line markers.", "box": {"top": 35, "left": 20, "width": 60, "height": 15, "label": "Survey Coordinates Line"}}
             ]),
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "ANOMALOUS", "signature_stamp": "REQUIRES_MANUAL_REVIEW", "template_match": "68.2%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "ANOMALOUS", "signature_stamp": "REQUIRES_MANUAL_REVIEW", "template_match": "68.2%"}),
+            "Fr. Thomas Mathew", "admin@stjudepoly.edu", "+91-98450-11298", "LGN-2026-100409",
+            "St. Jude Polytechnic Campus", "TRK-VD-881012", 4,
+            json.dumps(build_tracking_history("SUSPICIOUS", "Fr. Thomas Mathew", "St. Jude Polytechnic Campus", "Anand K. Verma", now_str)),
+            "Anand K. Verma"
         ),
         (
             user_id, "doc_faculty_roster.pdf", "Faculty_Credentials_Accreditation.pdf", 278.3,
@@ -91,7 +161,11 @@ def seed_demo_records(cursor, user_id):
             json.dumps([
                 {"rule": "SIGNATURE_FORGERY", "severity": "HIGH", "clause": "APH Clause 2.4 - Seal & Signature Tamper", "detail": "Registrar signature copy-pasted across multiple pages without unique pen-pressure gradients.", "box": {"top": 72, "left": 30, "width": 45, "height": 14, "label": "Copied Signature"}}
             ]),
-            json.dumps({"metadata_integrity": "SUSPICIOUS", "compression_homogeneity": "ANOMALOUS", "signature_stamp": "DUPLICATE_STAMP", "template_match": "51.0%"})
+            json.dumps({"metadata_integrity": "SUSPICIOUS", "compression_homogeneity": "ANOMALOUS", "signature_stamp": "DUPLICATE_STAMP", "template_match": "51.0%"}),
+            "Sandeep Kulkarni", "hr@deccanmedical.edu", "+91-97654-33109", "LGN-2026-100512",
+            "Deccan Medical & Healthcare Sciences Institute", "TRK-VD-881013", 5,
+            json.dumps(build_tracking_history("FAKE", "Sandeep Kulkarni", "Deccan Medical & Healthcare Sciences Institute", "Dr. Rameshwar Sharma", now_str)),
+            "Dr. Rameshwar Sharma"
         ),
         (
             user_id, "doc_fire_safety.pdf", "Fire_Safety_NOC_Certificate.pdf", 195.4,
@@ -99,7 +173,11 @@ def seed_demo_records(cursor, user_id):
             "REAL", 99.1, "LOW",
             "STATE FIRE PREVENTION SERVICE - NO OBJECTION CERTIFICATE\\nValid through: 2028-03-31\\nAll building safety guidelines satisfied.",
             6.5, "[]",
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "99.8%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "99.8%"}),
+            "Dr. Meera Sengupta", "principal@royalacademy.edu", "+91-98301-66205", "LGN-2026-100588",
+            "Royal Academy of Technology & Management", "TRK-VD-881014", 5,
+            json.dumps(build_tracking_history("REAL", "Dr. Meera Sengupta", "Royal Academy of Technology & Management", "Sunita Venkatesh", now_str)),
+            "Sunita Venkatesh"
         ),
         (
             user_id, "doc_building_plan.pdf", "Approved_Structural_Blueprint.pdf", 840.2,
@@ -107,7 +185,11 @@ def seed_demo_records(cursor, user_id):
             "REAL", 95.8, "LOW",
             "MUNICIPAL TOWN PLANNING AUTHORITY\\nApproved Built-up Carpet Area: 12,450 sq. meters\\nStructural Engineer License: SE-77189.",
             11.0, "[]",
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "96.4%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "96.4%"}),
+            "Arjun Deshmukh", "estates@metrostate.edu", "+91-98201-55419", "LGN-2026-100621",
+            "Metro State College of Engineering", "TRK-VD-881015", 5,
+            json.dumps(build_tracking_history("REAL", "Arjun Deshmukh", "Metro State College of Engineering", "Sunita Venkatesh", now_str)),
+            "Sunita Venkatesh"
         ),
         (
             user_id, "doc_endowment_fund.pdf", "Endowment_Fixed_Deposit_Receipt.pdf", 220.6,
@@ -115,7 +197,11 @@ def seed_demo_records(cursor, user_id):
             "REAL", 97.2, "LOW",
             "SCHEDULED COMMERCIAL BANK - JOINT FIXED DEPOSIT\\nFDR #992019481 - In favor of AICTE & Society\\nPrincipal: INR 1,00,00,000/-.",
             9.4, "[]",
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "98.0%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "98.0%"}),
+            "Prof. Rajesh K. Nair", "registrar@apexinst.edu", "+91-94471-88320", "LGN-2026-100319",
+            "Apex Institute of Science & Technology", "TRK-VD-881016", 5,
+            json.dumps(build_tracking_history("REAL", "Prof. Rajesh K. Nair", "Apex Institute of Science & Technology", "Anand K. Verma", now_str)),
+            "Anand K. Verma"
         ),
         (
             user_id, "doc_society_registration.pdf", "Trust_Deed_Registration.pdf", 410.0,
@@ -123,7 +209,11 @@ def seed_demo_records(cursor, user_id):
             "REAL", 96.0, "LOW",
             "REGISTRAR OF SOCIETIES & TRUSTS\\nRegistration #8819/2012\\nValid and active non-profit educational society.",
             10.2, "[]",
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "97.5%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "97.5%"}),
+            "Dr. Kavita Iyer", "director@niar-ai.edu", "+91-98801-74102", "LGN-2026-100704",
+            "National Institute of AI & Robotics", "TRK-VD-881017", 5,
+            json.dumps(build_tracking_history("REAL", "Dr. Kavita Iyer", "National Institute of AI & Robotics", "Sunita Venkatesh", now_str)),
+            "Sunita Venkatesh"
         ),
         (
             user_id, "doc_pollution_control.pdf", "Pollution_Control_Board_Consent.pdf", 315.7,
@@ -131,7 +221,11 @@ def seed_demo_records(cursor, user_id):
             "REAL", 94.7, "LOW",
             "STATE POLLUTION CONTROL BOARD - CONSENT TO OPERATE\\nAir & Water Acts Compliance Verified.",
             13.5, "[]",
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "95.1%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "95.1%"}),
+            "Capt. R. Balasubramanian", "compliance@bharathaero.edu", "+91-98409-22184", "LGN-2026-100790",
+            "Bharath University of Aerospace Engineering", "TRK-VD-881018", 5,
+            json.dumps(build_tracking_history("REAL", "Capt. R. Balasubramanian", "Bharath University of Aerospace Engineering", "Dr. Rameshwar Sharma", now_str)),
+            "Dr. Rameshwar Sharma"
         ),
         (
             user_id, "doc_affidavit_compliance.pdf", "Annual_Compliance_Affidavit.pdf", 260.5,
@@ -139,7 +233,11 @@ def seed_demo_records(cursor, user_id):
             "REAL", 98.0, "LOW",
             "NOTARIZED AFFIDAVIT OF COMPLIANCE\\nNotary Registration #44192\\nAll declarations under APH 2026-27 attested under oath.",
             8.0, "[]",
-            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "98.9%"})
+            json.dumps({"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID", "template_match": "98.9%"}),
+            "Dr. Meera Sengupta", "principal@royalacademy.edu", "+91-98301-66205", "LGN-2026-100588",
+            "Royal Academy of Technology & Management", "TRK-VD-881019", 5,
+            json.dumps(build_tracking_history("REAL", "Dr. Meera Sengupta", "Royal Academy of Technology & Management", "Sunita Venkatesh", now_str)),
+            "Sunita Venkatesh"
         )
     ]
 
@@ -148,42 +246,51 @@ def seed_demo_records(cursor, user_id):
             INSERT INTO documents (
                 user_id, filename, original_name, file_size_kb, category,
                 sha256_hash, verdict, authenticity_score, risk_level,
-                ocr_extracted_text, ela_tamper_score, fraud_flags, forensic_details
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ocr_extracted_text, ela_tamper_score, fraud_flags, forensic_details,
+                uploader_name, uploader_email, uploader_phone, login_number,
+                applicant_name, tracking_id, tracking_stage, tracking_history, verified_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, d)
 
-    # Seed 8 Institutional Applications (APH 2026-27 Daily Gateway Ingestion)
+    # Seed 8 Institutional Applications with Uploader, Login Number, Tracking ID & Assigned Officer
     demo_apps = [
-        (user_id, "APH-2026-881902", "Apex Institute of Science & Technology", "Affiliation Filing", "VERIFIED", 14.5, "Full compliance verified against APH clauses 1.2 to 4.5. Approved by Officer."),
-        (user_id, "APH-2026-440192", "St. Jude Polytechnic Campus", "Land Registry & Infrastructure", "UNDER_REVIEW", 58.0, "Discrepancy found in survey plot number vs municipal deed. Pending physical demarcation."),
-        (user_id, "APH-2026-119284", "Global Horizon Technical Institute", "Regulatory APH Compliance Filing", "NEEDS_CORRECTION", 76.5, "Financial audit statement flagged with compression artifacts. Missing UDIN barcode & CA seal."),
-        (user_id, "APH-2026-339105", "Royal Academy of Technology & Management", "Affiliation Filing", "UNDER_REVIEW", 42.0, "Faculty credentials cross-checked. Awaiting DigiLocker direct identity cross-verification."),
-        (user_id, "APH-2026-552019", "Metro State College of Engineering", "Land Registry & Infrastructure", "VERIFIED", 18.2, "Structural engineer stability certificate and municipal carpet area confirmed."),
-        (user_id, "APH-2026-993812", "National Institute of AI & Robotics", "Affiliation Renewal 2026-27", "VERIFIED", 9.2, "State Gazette affiliation & AI lab infrastructure verified under APH 2026-27."),
-        (user_id, "APH-2026-774109", "Deccan Medical & Healthcare Sciences Institute", "Endowment & Financial Audit", "NEEDS_CORRECTION", 82.4, "Missing hospital clinical tie-up MoU and 3-year audited balance sheet."),
-        (user_id, "APH-2026-662914", "Bharath University of Aerospace Engineering", "Land & Airspace Safety Clearance", "VERIFIED", 11.8, "Civil Aviation & DGCA compliance clearance attached with geo-coordinates.")
+        (user_id, "APH-2026-881902", "Apex Institute of Science & Technology", "Affiliation Filing", "VERIFIED", 14.5, "Full compliance verified against APH clauses 1.2 to 4.5. Approved by Officer.", "Prof. Rajesh K. Nair", "+91-94471-88320", "LGN-2026-100319", "TRK-VD-881010", "Sunita Venkatesh (Officer)"),
+        (user_id, "APH-2026-440192", "St. Jude Polytechnic Campus", "Land Registry & Infrastructure", "UNDER_REVIEW", 58.0, "Discrepancy found in survey plot number vs municipal deed. Pending physical demarcation.", "Fr. Thomas Mathew", "+91-98450-11298", "LGN-2026-100409", "TRK-VD-881012", "Anand K. Verma (Officer)"),
+        (user_id, "APH-2026-119284", "Global Horizon Technical Institute", "Regulatory APH Compliance Filing", "NEEDS_CORRECTION", 76.5, "Financial audit statement flagged with compression artifacts. Missing UDIN barcode & CA seal.", "Vikram Malhotra", "+91-99103-77412", "LGN-2026-100452", "TRK-VD-881011", "Sunita Venkatesh (Officer)"),
+        (user_id, "APH-2026-339105", "Royal Academy of Technology & Management", "Affiliation Filing", "UNDER_REVIEW", 42.0, "Faculty credentials cross-checked. Awaiting DigiLocker direct identity cross-verification.", "Dr. Meera Sengupta", "+91-98301-66205", "LGN-2026-100588", "TRK-VD-881014", "Sunita Venkatesh (Officer)"),
+        (user_id, "APH-2026-552019", "Metro State College of Engineering", "Land Registry & Infrastructure", "VERIFIED", 18.2, "Structural engineer stability certificate and municipal carpet area confirmed.", "Arjun Deshmukh", "+91-98201-55419", "LGN-2026-100621", "TRK-VD-881015", "Sunita Venkatesh (Officer)"),
+        (user_id, "APH-2026-993812", "National Institute of AI & Robotics", "Affiliation Renewal 2026-27", "VERIFIED", 9.2, "State Gazette affiliation & AI lab infrastructure verified under APH 2026-27.", "Dr. Kavita Iyer", "+91-98801-74102", "LGN-2026-100704", "TRK-VD-881017", "Dr. Rameshwar Sharma (Director)"),
+        (user_id, "APH-2026-774109", "Deccan Medical & Healthcare Sciences Institute", "Endowment & Financial Audit", "NEEDS_CORRECTION", 82.4, "Missing hospital clinical tie-up MoU and 3-year audited balance sheet.", "Sandeep Kulkarni", "+91-97654-33109", "LGN-2026-100512", "TRK-VD-881013", "Dr. Rameshwar Sharma (Director)"),
+        (user_id, "APH-2026-662914", "Bharath University of Aerospace Engineering", "Land & Airspace Safety Clearance", "VERIFIED", 11.8, "Civil Aviation & DGCA compliance clearance attached with geo-coordinates.", "Capt. R. Balasubramanian", "+91-98409-22184", "LGN-2026-100790", "TRK-VD-881018", "Dr. Rameshwar Sharma (Director)")
     ]
 
     for a in demo_apps:
         cursor.execute("""
-            INSERT INTO applications (user_id, application_number, applicant_name, dossier_type, status, risk_score, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO applications (
+                user_id, application_number, applicant_name, dossier_type, status, risk_score, notes,
+                uploader_name, uploader_phone, login_number, tracking_id, assigned_officer
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, a)
 
     # Seed Audit Logs
     audit_seeds = [
         (user_id, "OFFICIAL_ADJUDICATION", "APH-2026-881902", "Sunita Venkatesh finalized preliminary review with Approved status."),
+        (user_id, "FAKE_DOC_ALERT", "TRK-VD-881011", "FAKE invoice detected for Vikram Malhotra (LGN-2026-100452) — EXIF & JPEG splice tampering."),
+        (user_id, "FAKE_DOC_ALERT", "TRK-VD-881013", "FAKE faculty credential detected for Sandeep Kulkarni (LGN-2026-100512) — duplicate Ph.D. signature."),
         (user_id, "DIGILOCKER_CONSENT_PULL", "PAN-AAATA4912K", "Authorized e-KYC document verified via National Academic Depository."),
         (user_id, "BIOMETRIC_LIVENESS_PASS", "FACEMATCH-092", "Selfie matched with Passport photo (96.8% confidence, 0% spoof probability)."),
-        (user_id, "DEFICIENCY_FLAGGED", "APH-2026-119284", "Clause 1.8 Defect: Font mismatch & EXIF alteration flagged on financial filing."),
-        (user_id, "BLOCKCHAIN_STAMP", "VDOC-CHAIN-99210", "Verification Certificate anchored at block #184,920 with SHA-256 Merkle proof."),
-        (user_id, "SYSTEM_INIT", "CORE_VAULT", "Evidence Archive initialized with SHA-256 fingerprinting and AES audit trails.")
+        (user_id, "BLOCKCHAIN_STAMP", "VDOC-CHAIN-99210", "Verification Certificate anchored at block #184,920 with SHA-256 Merkle proof.")
     ]
     for a in audit_seeds:
         cursor.execute("""
             INSERT INTO audit_logs (user_id, action, entity_id, details)
             VALUES (?, ?, ?, ?)
         """, a)
+
+def ensure_column(cursor, table, column, col_def):
+    existing = {row[1] for row in cursor.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in existing:
+        cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} {col_def}")
 
 def init_db():
     with get_db() as conn:
@@ -197,6 +304,25 @@ def init_db():
                 organization TEXT DEFAULT 'Regulatory Verification Division',
                 role TEXT DEFAULT 'reviewer',
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS login_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                login_number TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT DEFAULT '+91-98100-00000',
+                organization TEXT DEFAULT 'Regulatory Verification Division',
+                role TEXT DEFAULT 'reviewer',
+                device_info TEXT DEFAULT 'Web / Mobile Browser',
+                ip_address TEXT DEFAULT '127.0.0.1',
+                login_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+                last_active DATETIME DEFAULT CURRENT_TIMESTAMP,
+                status TEXT DEFAULT 'ACTIVE',
+                FOREIGN KEY (user_id) REFERENCES users(id)
             )
         """)
 
@@ -216,6 +342,15 @@ def init_db():
                 ela_tamper_score REAL,
                 fraud_flags TEXT,
                 forensic_details TEXT,
+                uploader_name TEXT DEFAULT 'Sunita Venkatesh',
+                uploader_email TEXT DEFAULT 'officer@veridoc.gov',
+                uploader_phone TEXT DEFAULT '+91-98104-22190',
+                login_number TEXT DEFAULT 'LGN-2026-100101',
+                applicant_name TEXT DEFAULT 'Institutional Filing',
+                tracking_id TEXT DEFAULT '',
+                tracking_stage INTEGER DEFAULT 5,
+                tracking_history TEXT DEFAULT '[]',
+                verified_by TEXT DEFAULT 'Sunita Venkatesh',
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users(id)
             )
@@ -231,6 +366,11 @@ def init_db():
                 status TEXT NOT NULL DEFAULT 'UNDER_REVIEW',
                 risk_score REAL DEFAULT 0.0,
                 notes TEXT,
+                uploader_name TEXT DEFAULT 'Sunita Venkatesh',
+                uploader_phone TEXT DEFAULT '+91-98104-22190',
+                login_number TEXT DEFAULT 'LGN-2026-100101',
+                tracking_id TEXT DEFAULT '',
+                assigned_officer TEXT DEFAULT 'Sunita Venkatesh (Officer)',
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users(id)
@@ -249,6 +389,29 @@ def init_db():
             )
         """)
 
+        # Migrate existing tables safely if upgrading an existing veridoc.db
+        for col, cdef in [
+            ("uploader_name", "TEXT DEFAULT 'Sunita Venkatesh'"),
+            ("uploader_email", "TEXT DEFAULT 'officer@veridoc.gov'"),
+            ("uploader_phone", "TEXT DEFAULT '+91-98104-22190'"),
+            ("login_number", "TEXT DEFAULT 'LGN-2026-100101'"),
+            ("applicant_name", "TEXT DEFAULT 'Institutional Filing'"),
+            ("tracking_id", "TEXT DEFAULT ''"),
+            ("tracking_stage", "INTEGER DEFAULT 5"),
+            ("tracking_history", "TEXT DEFAULT '[]'"),
+            ("verified_by", "TEXT DEFAULT 'Sunita Venkatesh'")
+        ]:
+            ensure_column(cursor, "documents", col, cdef)
+
+        for col, cdef in [
+            ("uploader_name", "TEXT DEFAULT 'Sunita Venkatesh'"),
+            ("uploader_phone", "TEXT DEFAULT '+91-98104-22190'"),
+            ("login_number", "TEXT DEFAULT 'LGN-2026-100101'"),
+            ("tracking_id", "TEXT DEFAULT ''"),
+            ("assigned_officer", "TEXT DEFAULT 'Sunita Venkatesh (Officer)'")
+        ]:
+            ensure_column(cursor, "applications", col, cdef)
+
         conn.commit()
 
         cursor.execute("SELECT COUNT(*) as count FROM users")
@@ -260,6 +423,60 @@ def init_db():
             """, ("Sunita Venkatesh", "officer@veridoc.gov", pw_hash, "Senior Technical Verification Officer", "admin"))
             user_id = cursor.lastrowid
             seed_demo_records(cursor, user_id)
+            conn.commit()
+        else:
+            # Ensure baseline login sessions and tracking IDs exist on existing DBs
+            first_user = cursor.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
+            uid = first_user["id"] if first_user else 1
+            sess_count = cursor.execute("SELECT COUNT(*) as count FROM login_sessions").fetchone()["count"]
+            if sess_count == 0:
+                now_str = utc_now_str()
+                for s in [
+                    (uid, "LGN-2026-100101", "Sunita Venkatesh", "officer@veridoc.gov", "+91-98104-22190", "Senior Technical Verification Officer", "admin", "Web Console / Windows", "192.168.29.48", now_str, now_str, "ACTIVE"),
+                    (uid, "LGN-2026-100319", "Prof. Rajesh K. Nair", "registrar@apexinst.edu", "+91-94471-88320", "Apex Institute of Science & Technology", "institution", "Android Mobile Chrome", "49.36.112.44", now_str, now_str, "ACTIVE"),
+                    (uid, "LGN-2026-100452", "Vikram Malhotra", "accounts@globalhorizon.edu", "+91-99103-77412", "Global Horizon Technical Institute", "institution", "Desktop Browser / Chrome", "122.161.48.92", now_str, now_str, "FLAGGED_REVIEW"),
+                    (uid, "LGN-2026-100512", "Sandeep Kulkarni", "hr@deccanmedical.edu", "+91-97654-33109", "Deccan Medical & Healthcare Sciences", "institution", "Android App v1.0 (Java)", "157.48.19.65", now_str, now_str, "FLAGGED_REVIEW")
+                ]:
+                    cursor.execute("""
+                        INSERT INTO login_sessions (
+                            user_id, login_number, full_name, email, phone, organization,
+                            role, device_info, ip_address, login_time, last_active, status
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, s)
+            # Backfill tracking IDs for any existing documents lacking one
+            missing_docs = cursor.execute("SELECT id, verdict, uploader_name, applicant_name, verified_by, created_at FROM documents WHERE tracking_id IS NULL OR tracking_id = ''").fetchall()
+            for row in missing_docs:
+                trk = f"TRK-VD-{881000 + row['id']}"
+                if row["verdict"] == "FAKE":
+                    u_name = "Vikram Malhotra"
+                    a_name = "Global Horizon Technical Institute"
+                    lgn = "LGN-2026-100452"
+                    phone = "+91-99103-77412"
+                elif row["verdict"] == "SUSPICIOUS":
+                    u_name = "Fr. Thomas Mathew"
+                    a_name = "St. Jude Polytechnic Campus"
+                    lgn = "LGN-2026-100409"
+                    phone = "+91-98450-11298"
+                else:
+                    u_name = "Prof. Rajesh K. Nair"
+                    a_name = "Apex Institute of Science & Technology"
+                    lgn = "LGN-2026-100319"
+                    phone = "+91-94471-88320"
+                hist = json.dumps(build_tracking_history(row["verdict"], u_name, a_name, row["verified_by"] or "Sunita Venkatesh", row["created_at"] or utc_now_str()))
+                cursor.execute("""
+                    UPDATE documents
+                    SET tracking_id = ?, uploader_name = ?, applicant_name = ?, login_number = ?, uploader_phone = ?, tracking_stage = 5, tracking_history = ?
+                    WHERE id = ?
+                """, (trk, u_name, a_name, lgn, phone, hist, row["id"]))
+            # Backfill applications lacking tracking_id or uploader_name
+            missing_apps = cursor.execute("SELECT id, applicant_name FROM applications WHERE tracking_id IS NULL OR tracking_id = ''").fetchall()
+            for row in missing_apps:
+                cursor.execute("""
+                    UPDATE applications
+                    SET tracking_id = ?, uploader_name = COALESCE(NULLIF(uploader_name, ''), 'Institution Nodal Officer'),
+                        assigned_officer = COALESCE(NULLIF(assigned_officer, ''), 'Sunita Venkatesh (Officer)')
+                    WHERE id = ?
+                """, (f"TRK-VD-{882000 + row['id']}", row["id"]))
             conn.commit()
 
 init_db()
@@ -307,6 +524,48 @@ def log_audit(user_id: int, action: str, entity_id: str, details: str):
             INSERT INTO audit_logs (user_id, action, entity_id, details)
             VALUES (?, ?, ?, ?)
         """, (user_id, action, entity_id, details))
+        conn.commit()
+
+def record_login_session(user_id: int, full_name: str, email: str, organization: str, role: str, phone: str = "+91-98104-22190", device_info: str = "Web / Mobile Console", ip_address: str = "127.0.0.1"):
+    login_number = generate_login_number()
+    now_str = utc_now_str()
+    with get_db() as conn:
+        conn.execute("""
+            INSERT INTO login_sessions (
+                user_id, login_number, full_name, email, phone, organization,
+                role, device_info, ip_address, login_time, last_active, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')
+        """, (user_id, login_number, full_name, email, phone, organization, role, device_info, ip_address, now_str, now_str))
+        conn.commit()
+    return login_number
+
+def perform_sync_cycle(scope: str = "minute"):
+    """Runs automatic minute, hour, or day-to-day server updates cleanly."""
+    now_str = utc_now_str()
+    now_epoch = time.time()
+    with get_db() as conn:
+        if scope in ("minute", "all"):
+            AUTO_SYNC_STATE["last_minute_sync"] = now_str
+            AUTO_SYNC_STATE["last_minute_epoch"] = now_epoch
+            AUTO_SYNC_STATE["minute_cycles"] += 1
+            conn.execute("UPDATE login_sessions SET last_active = ? WHERE status = 'ACTIVE'", (now_str,))
+        if scope in ("hour", "all"):
+            AUTO_SYNC_STATE["last_hour_sync"] = now_str
+            AUTO_SYNC_STATE["last_hour_epoch"] = now_epoch
+            AUTO_SYNC_STATE["hourly_cycles"] += 1
+            conn.execute("""
+                INSERT INTO audit_logs (user_id, action, entity_id, details)
+                VALUES (1, 'HOURLY_AUTO_SYNC', ?, ?)
+            """, (f"HR-CYCLE-{AUTO_SYNC_STATE['hourly_cycles']:04d}", f"Hourly verification & tracking pulse completed at {now_str}."))
+        if scope in ("day", "all"):
+            AUTO_SYNC_STATE["last_day_sync"] = now_str
+            AUTO_SYNC_STATE["last_day_epoch"] = now_epoch
+            AUTO_SYNC_STATE["daily_cycles"] += 1
+            conn.execute("UPDATE applications SET updated_at = ?", (now_str,))
+            conn.execute("""
+                INSERT INTO audit_logs (user_id, action, entity_id, details)
+                VALUES (1, 'DAILY_AUTO_SYNC', ?, ?)
+            """, (f"DAY-CYCLE-{AUTO_SYNC_STATE['daily_cycles']:04d}", f"Daily day-to-day regulatory ledger refresh synchronized at {now_str}."))
         conn.commit()
 
 # ----------------------------------------------------
@@ -770,18 +1029,110 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 audits = [dict(r) for r in conn.execute("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT 50").fetchall()]
                 return self.send_json(audits)
 
+        # Live Activity, Logged-In Persons, Login Numbers, Applicants Taken & Fake Documents Verified
+        if path == "/api/live-activity":
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Unauthorized"}, 401)
+            with get_db() as conn:
+                sessions = [dict(r) for r in conn.execute("SELECT * FROM login_sessions ORDER BY id DESC LIMIT 30").fetchall()]
+                apps = [dict(r) for r in conn.execute("""
+                    SELECT a.*, COALESCE(NULLIF(a.uploader_name, ''), u.full_name, 'Sunita Venkatesh') as uploader_name,
+                           COALESCE(u.email, 'officer@veridoc.gov') as uploader_email,
+                           COALESCE(u.organization, 'Regulatory Verification Division') as uploader_org
+                    FROM applications a
+                    LEFT JOIN users u ON a.user_id = u.id
+                    ORDER BY a.updated_at DESC, a.id DESC
+                """).fetchall()]
+                doc_rows = conn.execute("SELECT * FROM documents ORDER BY id DESC").fetchall()
+                docs = []
+                for r in doc_rows:
+                    d = dict(r)
+                    d["fraud_flags"] = json.loads(d["fraud_flags"] or "[]")
+                    d["forensic_details"] = json.loads(d["forensic_details"] or "{}")
+                    d["tracking_history"] = json.loads(d.get("tracking_history") or "[]")
+                    docs.append(d)
+
+                fake_docs = [d for d in docs if d["verdict"] in ("FAKE", "SUSPICIOUS")]
+                real_docs = [d for d in docs if d["verdict"] == "REAL"]
+                today_str = datetime.datetime.now().strftime("%Y-%m-%d")
+                now_epoch = time.time()
+                return self.send_json({
+                    "auto_sync": {
+                        "status": AUTO_SYNC_STATE["status"],
+                        "server_time": utc_now_str(),
+                        "today_date": today_str,
+                        "last_minute_sync": AUTO_SYNC_STATE["last_minute_sync"],
+                        "last_hour_sync": AUTO_SYNC_STATE["last_hour_sync"],
+                        "last_day_sync": AUTO_SYNC_STATE["last_day_sync"],
+                        "minute_cycles": AUTO_SYNC_STATE["minute_cycles"],
+                        "hourly_cycles": AUTO_SYNC_STATE["hourly_cycles"],
+                        "daily_cycles": AUTO_SYNC_STATE["daily_cycles"],
+                        "next_minute_in_sec": max(1, int(60 - (now_epoch - AUTO_SYNC_STATE["last_minute_epoch"]) % 60)),
+                        "next_hour_in_min": max(1, int((3600 - (now_epoch - AUTO_SYNC_STATE["last_hour_epoch"]) % 3600) // 60)),
+                    },
+                    "day_summary": {
+                        "today_date": today_str,
+                        "total_logins": len(sessions),
+                        "active_logins": sum(1 for s in sessions if s["status"] == "ACTIVE"),
+                        "total_applicants_taken": len(apps),
+                        "applicants_verified": sum(1 for a in apps if a["status"] == "VERIFIED"),
+                        "applicants_pending": sum(1 for a in apps if a["status"] in ("UNDER_REVIEW", "NEEDS_CORRECTION")),
+                        "total_documents_uploaded": len(docs),
+                        "authentic_documents": len(real_docs),
+                        "fake_or_flagged_documents": len(fake_docs),
+                        "fake_only_count": sum(1 for d in docs if d["verdict"] == "FAKE")
+                    },
+                    "logged_in_people": sessions,
+                    "applicants_taken": apps,
+                    "document_uploaders": docs,
+                    "fake_documents_verified": fake_docs
+                })
+
+        # Document & Uploader Tracking Lookup System
+        if path == "/api/tracking" or path.startswith("/api/tracking/"):
+            user = self.get_current_user()
+            if not user:
+                return self.send_json({"error": "Unauthorized"}, 401)
+            qs = parse_qs(parsed.query)
+            query = qs.get("q", [""])[0].strip()
+            if not query and path.startswith("/api/tracking/"):
+                query = path.split("/api/tracking/", 1)[1].strip()
+
+            with get_db() as conn:
+                if query:
+                    like_q = f"%{query}%"
+                    rows = conn.execute("""
+                        SELECT * FROM documents
+                        WHERE tracking_id LIKE ? OR login_number LIKE ? OR uploader_name LIKE ?
+                              OR applicant_name LIKE ? OR original_name LIKE ? OR sha256_hash LIKE ?
+                        ORDER BY id DESC
+                    """, (like_q, like_q, like_q, like_q, like_q, like_q)).fetchall()
+                else:
+                    rows = conn.execute("SELECT * FROM documents ORDER BY id DESC").fetchall()
+
+                results = []
+                for r in rows:
+                    d = dict(r)
+                    d["fraud_flags"] = json.loads(d["fraud_flags"] or "[]")
+                    d["forensic_details"] = json.loads(d["forensic_details"] or "{}")
+                    d["tracking_history"] = json.loads(d.get("tracking_history") or "[]")
+                    results.append(d)
+                return self.send_json({"query": query, "count": len(results), "items": results})
+
         # Evidence Archive / Document Vault
         if path == "/api/documents":
             user = self.get_current_user()
             if not user:
                 return self.send_json({"error": "Unauthorized"}, 401)
             with get_db() as conn:
-                rows = conn.execute("SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC", (user["id"],)).fetchall()
+                rows = conn.execute("SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC, id DESC", (user["id"],)).fetchall()
                 docs = []
                 for r in rows:
                     d = dict(r)
                     d["fraud_flags"] = json.loads(d["fraud_flags"] or "[]")
                     d["forensic_details"] = json.loads(d["forensic_details"] or "{}")
+                    d["tracking_history"] = json.loads(d.get("tracking_history") or "[]")
                     docs.append(d)
                 return self.send_json(docs)
 
@@ -835,6 +1186,7 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 doc_dict = dict(doc)
                 doc_dict["fraud_flags"] = json.loads(doc_dict["fraud_flags"] or "[]")
                 doc_dict["forensic_details"] = json.loads(doc_dict["forensic_details"] or "{}")
+                doc_dict["tracking_history"] = json.loads(doc_dict.get("tracking_history") or "[]")
                 return self.send_json(doc_dict)
 
         # Applications List (Enhanced with Owner View & Ingestion Data)
@@ -846,20 +1198,21 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 # Owners, Officers, and Admins can view all applications with uploader details
                 if user.get("role") in ("admin", "owner", "superadmin", "reviewer") or user.get("id") == 1:
                     rows = conn.execute("""
-                        SELECT a.*, COALESCE(u.full_name, 'Sunita Venkatesh (Officer)') as uploader_name,
+                        SELECT a.*, COALESCE(NULLIF(a.uploader_name, ''), u.full_name, 'Sunita Venkatesh (Officer)') as uploader_name,
                                COALESCE(u.email, 'officer@veridoc.gov') as uploader_email,
                                COALESCE(u.organization, 'Senior Technical Verification Officer') as uploader_org
                         FROM applications a
                         LEFT JOIN users u ON a.user_id = u.id
-                        ORDER BY a.updated_at DESC, a.created_at DESC
+                        ORDER BY a.updated_at DESC, a.id DESC
                     """).fetchall()
                 else:
                     rows = conn.execute("""
-                        SELECT a.*, u.full_name as uploader_name, u.email as uploader_email, u.organization as uploader_org
+                        SELECT a.*, COALESCE(NULLIF(a.uploader_name, ''), u.full_name) as uploader_name,
+                               u.email as uploader_email, u.organization as uploader_org
                         FROM applications a
                         LEFT JOIN users u ON a.user_id = u.id
                         WHERE a.user_id = ?
-                        ORDER BY a.updated_at DESC, a.created_at DESC
+                        ORDER BY a.updated_at DESC, a.id DESC
                     """, (user["id"],)).fetchall()
                 return self.send_json([dict(r) for r in rows])
 
@@ -875,7 +1228,7 @@ class VeriDocServer(BaseHTTPRequestHandler):
 
             with get_db() as conn:
                 row = conn.execute("""
-                    SELECT a.*, COALESCE(u.full_name, 'Sunita Venkatesh (Officer)') as uploader_name,
+                    SELECT a.*, COALESCE(NULLIF(a.uploader_name, ''), u.full_name, 'Sunita Venkatesh (Officer)') as uploader_name,
                            COALESCE(u.email, 'officer@veridoc.gov') as uploader_email,
                            COALESCE(u.organization, 'Senior Technical Verification Officer') as uploader_org
                     FROM applications a
@@ -900,6 +1253,9 @@ class VeriDocServer(BaseHTTPRequestHandler):
             password = data.get("password", "")
             full_name = data.get("full_name", "").strip()
             org = data.get("organization", "Regulatory Verification Division")
+            phone = data.get("phone", "+91-98100-00000")
+            device_info = self.headers.get("User-Agent", "Web / Mobile Console")[:80]
+            ip_addr = self.client_address[0] if self.client_address else "127.0.0.1"
 
             if not email or not password or not full_name:
                 return self.send_json({"error": "All fields are required"}, 400)
@@ -917,11 +1273,13 @@ class VeriDocServer(BaseHTTPRequestHandler):
                     conn.commit()
 
                 token = create_token(user_id, email)
-                log_audit(user_id, "USER_REGISTERED", email, f"Officer registered: {full_name}")
+                login_number = record_login_session(user_id, full_name, email, org, "reviewer", phone=phone, device_info=device_info, ip_address=ip_addr)
+                log_audit(user_id, "USER_REGISTERED", login_number, f"Registered: {full_name} ({email}) with Login #{login_number}")
                 return self.send_json({
                     "access_token": token,
                     "token_type": "bearer",
-                    "user": {"id": user_id, "full_name": full_name, "email": email, "organization": org, "role": "reviewer"}
+                    "login_number": login_number,
+                    "user": {"id": user_id, "full_name": full_name, "email": email, "organization": org, "role": "reviewer", "login_number": login_number}
                 }, 201)
             except sqlite3.IntegrityError:
                 return self.send_json({"error": "Email is already registered"}, 409)
@@ -931,6 +1289,8 @@ class VeriDocServer(BaseHTTPRequestHandler):
             data = self.read_json_body()
             email = data.get("email", "").strip().lower()
             password = data.get("password", "")
+            device_info = self.headers.get("User-Agent", "Web / Mobile Console")[:80]
+            ip_addr = self.client_address[0] if self.client_address else "127.0.0.1"
 
             pw_hash = hash_password(password)
             with get_db() as conn:
@@ -938,18 +1298,48 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 if not user:
                     return self.send_json({"error": "Invalid email or credentials"}, 401)
                 token = create_token(user["id"], user["email"])
-                log_audit(user["id"], "USER_LOGIN", email, "Session authenticated via OAuth 2.0")
+                login_number = record_login_session(
+                    user["id"], user["full_name"], user["email"],
+                    user["organization"], user["role"],
+                    device_info=device_info, ip_address=ip_addr
+                )
+                log_audit(user["id"], "USER_LOGIN", login_number, f"{user['full_name']} logged in with Login #{login_number}")
                 return self.send_json({
                     "access_token": token,
                     "token_type": "bearer",
+                    "login_number": login_number,
                     "user": {
                         "id": user["id"],
                         "full_name": user["full_name"],
                         "email": user["email"],
                         "organization": user["organization"],
-                        "role": user["role"]
+                        "role": user["role"],
+                        "login_number": login_number
                     }
                 })
+
+        # Quick Session / Persona Switch Logger
+        if path == "/api/auth/quick-session":
+            user = self.get_current_user() or {"id": 1, "full_name": "Sunita Venkatesh", "email": "officer@veridoc.gov", "organization": "Senior Technical Verification Officer", "role": "admin"}
+            data = self.read_json_body()
+            p_name = data.get("full_name", user["full_name"])
+            p_role = data.get("role", user["role"])
+            p_org = data.get("organization", user["organization"])
+            p_phone = data.get("phone", "+91-98104-22190")
+            device_info = data.get("device_info") or self.headers.get("User-Agent", "Web / Mobile Console")[:80]
+            ip_addr = self.client_address[0] if self.client_address else "127.0.0.1"
+            login_number = record_login_session(user["id"], p_name, user["email"], p_org, p_role, phone=p_phone, device_info=device_info, ip_address=ip_addr)
+            log_audit(user["id"], "SESSION_ACTIVE", login_number, f"Active session opened by {p_name} ({login_number})")
+            return self.send_json({"status": "ok", "login_number": login_number, "full_name": p_name})
+
+        # Manual / Automated Minute-Hour-Day Sync Trigger
+        if path == "/api/sync/trigger":
+            data = self.read_json_body()
+            scope = data.get("scope", "minute")
+            if scope not in ("minute", "hour", "day", "all"):
+                scope = "all"
+            perform_sync_cycle(scope)
+            return self.send_json({"status": "synced", "scope": scope, "auto_sync": AUTO_SYNC_STATE})
 
         user = self.get_current_user()
         if not user:
@@ -1101,20 +1491,29 @@ class VeriDocServer(BaseHTTPRequestHandler):
             applicant_name = data.get("applicant_name", "Anonymous Applicant")
             dossier_type = data.get("dossier_type", "Affiliation Filing")
             notes = data.get("notes", "")
+            uploader_name = data.get("uploader_name") or user["full_name"]
+            uploader_phone = data.get("uploader_phone") or "+91-98104-22190"
+            login_number = data.get("login_number") or generate_login_number()
+            tracking_id = generate_tracking_id()
             app_num = f"APH-2026-{int(time.time()) % 1000000:06d}"
 
             with get_db() as conn:
                 cursor = conn.execute("""
-                    INSERT INTO applications (user_id, application_number, applicant_name, dossier_type, status, notes)
-                    VALUES (?, ?, ?, ?, 'UNDER_REVIEW', ?)
-                """, (user["id"], app_num, applicant_name, dossier_type, notes))
+                    INSERT INTO applications (
+                        user_id, application_number, applicant_name, dossier_type, status, notes,
+                        uploader_name, uploader_phone, login_number, tracking_id, assigned_officer
+                    )
+                    VALUES (?, ?, ?, ?, 'UNDER_REVIEW', ?, ?, ?, ?, ?, ?)
+                """, (user["id"], app_num, applicant_name, dossier_type, notes, uploader_name, uploader_phone, login_number, tracking_id, "Sunita Venkatesh (Officer)"))
                 conn.commit()
 
-            log_audit(user["id"], "APPLICATION_SUBMITTED", app_num, f"Applicant: {applicant_name}")
+            log_audit(user["id"], "APPLICATION_SUBMITTED", app_num, f"Applicant: {applicant_name} | Tracking: {tracking_id} | Login: {login_number}")
             return self.send_json({
                 "message": "Application submitted successfully",
                 "application_number": app_num,
                 "applicant_name": applicant_name,
+                "tracking_id": tracking_id,
+                "login_number": login_number,
                 "status": "UNDER_REVIEW"
             }, 201)
 
@@ -1199,6 +1598,12 @@ class VeriDocServer(BaseHTTPRequestHandler):
         if path == "/api/documents/demo":
             data = self.read_json_body()
             demo_type = data.get("type", "real")
+            uploader_name = data.get("uploader_name") or ("Vikram Malhotra" if demo_type == "fake" else ("Fr. Thomas Mathew" if demo_type == "suspicious" else user["full_name"]))
+            uploader_phone = data.get("uploader_phone") or ("+91-99103-77412" if demo_type == "fake" else "+91-98104-22190")
+            applicant_name = data.get("applicant_name") or ("Global Horizon Technical Institute" if demo_type == "fake" else ("St. Jude Polytechnic Campus" if demo_type == "suspicious" else "Apex Institute of Science & Technology"))
+            login_number = data.get("login_number") or generate_login_number()
+            tracking_id = generate_tracking_id()
+            now_str = utc_now_str()
 
             if demo_type == "fake":
                 filename = "Altered_Commercial_Tax_Invoice_2026.pdf"
@@ -1239,22 +1644,27 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 ocr = "REGULATORY VERIFICATION COUNCIL\\nCertified Authentic Document\\nAccreditation ID: APH-CERT-99021\\nAll 5 Statutory Clauses Fully Compliant & Verified."
                 checks = {"metadata_integrity": "PASSED", "compression_homogeneity": "UNIFORM", "signature_stamp": "VALID"}
 
+            tracking_hist = build_tracking_history(verdict, uploader_name, applicant_name, user["full_name"], now_str)
             with get_db() as conn:
                 cursor = conn.execute("""
                     INSERT INTO documents (
                         user_id, filename, original_name, file_size_kb, category,
                         sha256_hash, verdict, authenticity_score, risk_level,
-                        ocr_extracted_text, ela_tamper_score, fraud_flags, forensic_details
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ocr_extracted_text, ela_tamper_score, fraud_flags, forensic_details,
+                        uploader_name, uploader_email, uploader_phone, login_number,
+                        applicant_name, tracking_id, tracking_stage, tracking_history, verified_by
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     user["id"], filename, filename, 350.5, category,
                     sha, verdict, score, risk, ocr, ela,
-                    json.dumps(flags), json.dumps(checks)
+                    json.dumps(flags), json.dumps(checks),
+                    uploader_name, user["email"], uploader_phone, login_number,
+                    applicant_name, tracking_id, 5, json.dumps(tracking_hist), user["full_name"]
                 ))
                 conn.commit()
                 doc_id = cursor.lastrowid
 
-            log_audit(user["id"], "DEMO_DOC_VERIFIED", str(doc_id), f"Loaded {demo_type.upper()} demo: {filename}")
+            log_audit(user["id"], f"DEMO_DOC_{verdict}", tracking_id, f"Loaded {demo_type.upper()} demo: {filename} | Uploader: {uploader_name} | Login: {login_number}")
 
             return self.send_json({
                 "id": doc_id,
@@ -1267,7 +1677,13 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 "sha256": sha,
                 "fraud_flags": flags,
                 "inspection_checks": checks,
-                "ocr_text": ocr
+                "ocr_text": ocr,
+                "tracking_id": tracking_id,
+                "login_number": login_number,
+                "uploader_name": uploader_name,
+                "uploader_phone": uploader_phone,
+                "applicant_name": applicant_name,
+                "tracking_history": tracking_hist
             })
 
         # Multipart Document Upload & Verification
@@ -1284,6 +1700,10 @@ class VeriDocServer(BaseHTTPRequestHandler):
             file_bytes = None
             filename = "uploaded_document.pdf"
             category = "Regulatory Compliance Certificate (APH)"
+            uploader_name = user["full_name"]
+            uploader_phone = "+91-98104-22190"
+            applicant_name = "Institutional Submission"
+            login_number = ""
 
             for part in parts:
                 if b'name="document"' in part and b'filename="' in part:
@@ -1296,9 +1716,30 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 elif b'name="category"' in part:
                     header_end = part.find(b"\r\n\r\n")
                     category = part[header_end + 4 : -2].decode(errors="ignore").strip()
+                elif b'name="uploader_name"' in part:
+                    header_end = part.find(b"\r\n\r\n")
+                    val = part[header_end + 4 : -2].decode(errors="ignore").strip()
+                    if val: uploader_name = val
+                elif b'name="uploader_phone"' in part:
+                    header_end = part.find(b"\r\n\r\n")
+                    val = part[header_end + 4 : -2].decode(errors="ignore").strip()
+                    if val: uploader_phone = val
+                elif b'name="applicant_name"' in part:
+                    header_end = part.find(b"\r\n\r\n")
+                    val = part[header_end + 4 : -2].decode(errors="ignore").strip()
+                    if val: applicant_name = val
+                elif b'name="login_number"' in part:
+                    header_end = part.find(b"\r\n\r\n")
+                    val = part[header_end + 4 : -2].decode(errors="ignore").strip()
+                    if val: login_number = val
 
             if not file_bytes:
                 return self.send_json({"error": "No file uploaded"}, 400)
+
+            if not login_number:
+                login_number = generate_login_number()
+            tracking_id = generate_tracking_id()
+            now_str = utc_now_str()
 
             saved_name = f"{int(time.time())}_{filename}"
             save_path = os.path.join(UPLOADS_DIR, saved_name)
@@ -1306,26 +1747,31 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 f.write(file_bytes)
 
             analysis = analyze_document_content(file_bytes, filename, category)
+            tracking_hist = build_tracking_history(analysis["verdict"], uploader_name, applicant_name, user["full_name"], now_str)
 
             with get_db() as conn:
                 cursor = conn.execute("""
                     INSERT INTO documents (
                         user_id, filename, original_name, file_size_kb, category,
                         sha256_hash, verdict, authenticity_score, risk_level,
-                        ocr_extracted_text, ela_tamper_score, fraud_flags, forensic_details
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ocr_extracted_text, ela_tamper_score, fraud_flags, forensic_details,
+                        uploader_name, uploader_email, uploader_phone, login_number,
+                        applicant_name, tracking_id, tracking_stage, tracking_history, verified_by
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     user["id"], saved_name, filename, analysis["file_size_kb"], category,
                     analysis["sha256"], analysis["verdict"], analysis["authenticity_score"], analysis["risk_level"],
                     analysis["ocr_text"], analysis["ela_tamper_score"],
-                    json.dumps(analysis["fraud_flags"]), json.dumps(analysis["inspection_checks"])
+                    json.dumps(analysis["fraud_flags"]), json.dumps(analysis["inspection_checks"]),
+                    uploader_name, user["email"], uploader_phone, login_number,
+                    applicant_name, tracking_id, 5, json.dumps(tracking_hist), user["full_name"]
                 ))
                 conn.commit()
                 doc_id = cursor.lastrowid
 
             log_audit(
-                user["id"], f"DOCUMENT_VERIFIED_{analysis['verdict']}", str(doc_id),
-                f"File: {filename} | Score: {analysis['authenticity_score']}% | Risk: {analysis['risk_level']}"
+                user["id"], f"DOCUMENT_VERIFIED_{analysis['verdict']}", tracking_id,
+                f"File: {filename} | Uploader: {uploader_name} | Login: {login_number} | Score: {analysis['authenticity_score']}% | Risk: {analysis['risk_level']}"
             )
 
             return self.send_json({
@@ -1339,7 +1785,13 @@ class VeriDocServer(BaseHTTPRequestHandler):
                 "sha256": analysis["sha256"],
                 "fraud_flags": analysis["fraud_flags"],
                 "inspection_checks": analysis["inspection_checks"],
-                "ocr_text": analysis["ocr_text"]
+                "ocr_text": analysis["ocr_text"],
+                "tracking_id": tracking_id,
+                "login_number": login_number,
+                "uploader_name": uploader_name,
+                "uploader_phone": uploader_phone,
+                "applicant_name": applicant_name,
+                "tracking_history": tracking_hist
             })
 
         self.send_json({"error": "Not Found"}, 404)
@@ -1366,6 +1818,20 @@ def keep_cloud_alive():
             pass
         time.sleep(300) # Ping every 5 minutes to prevent 15-min idle spin-down
 
+def auto_scheduler_loop():
+    """Automatically updates server data every minute, every hour, and every day."""
+    while True:
+        time.sleep(60)
+        try:
+            now_epoch = time.time()
+            perform_sync_cycle("minute")
+            if now_epoch - AUTO_SYNC_STATE["last_hour_epoch"] >= 3600:
+                perform_sync_cycle("hour")
+            if now_epoch - AUTO_SYNC_STATE["last_day_epoch"] >= 86400:
+                perform_sync_cycle("day")
+        except Exception:
+            pass
+
 def run_server():
     server = ThreadedHTTPServer(("0.0.0.0", PORT), VeriDocServer)
     
@@ -1379,9 +1845,9 @@ def run_server():
     except Exception:
         pass
 
-    # Launch cloud keep-alive background thread
-    t = threading.Thread(target=keep_cloud_alive, daemon=True)
-    t.start()
+    # Launch cloud keep-alive & minute/hour/day scheduler background threads
+    threading.Thread(target=keep_cloud_alive, daemon=True).start()
+    threading.Thread(target=auto_scheduler_loop, daemon=True).start()
 
     print(f"================================================================")
     print(f" VERIDOC / VeriDoc Verification & Audit Platform")

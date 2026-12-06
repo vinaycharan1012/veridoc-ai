@@ -408,9 +408,66 @@ const INITIAL_RULES = [{"clause": "Clause 1.1", "title": "Registration & Accredi
 const INITIAL_FRAUD_INTEL = {"overall_network_risk": "MEDIUM", "fraud_detection_rate": "94.2%", "cross_institutional_duplicates": [{"entity_id": "APH-2026-119284", "institution": "Global Horizon Technical Institute", "matched_with": "Apex Institute of Science & Technology", "shared_attribute": "Duplicate Cadastral Survey Boundary Marker #412B", "confidence": 98.7, "risk": "CRITICAL"}, {"entity_id": "APH-2026-339105", "institution": "Royal Academy of Technology & Management", "matched_with": "State Vocational Polytechnic", "shared_attribute": "Reused Faculty Ph.D. Registration #PHD-88192", "confidence": 99.4, "risk": "HIGH"}], "suspicious_patterns": [{"pattern": "Repeated Phone & PAN hash across 3 distinct entities", "frequency": 3, "status": "FLAGGED"}, {"pattern": "Inconsistent JPEG Quantization Matrix in Tax Invoices", "frequency": 2, "status": "FLAGGED"}, {"pattern": "High Frequency Ingestion from Anonymous Tor Exit Nodes", "frequency": 1, "status": "BLOCKED"}], "composite_risk_score": 38.5};
 const INITIAL_TEMPLATE_COMPARE = {"master_template_name": "AICTE_APH_Gazette_Master_Template_v26.pdf", "comparison_score": 78.4, "discrepancies": [{"type": "SIGNATURE_DISPLACEMENT", "location": "Bottom Right [Page 1]", "delta": "dx: +14px, dy: -8px", "verdict": "SHIFTED_BOX"}, {"type": "FONT_WEIGHT_ANOMALY", "location": "Clause 4.2 Built-up Area Metric", "delta": "Raster thickness deviates 28%", "verdict": "SPLICED_TEXT"}, {"type": "OFFICIAL_SEAL_INTEGRITY", "location": "Center Header Seal", "delta": "Outer radius noise pattern exceeds threshold", "verdict": "FORGED_STAMP"}], "alignment_status": "TEMPLATE_MISMATCH_SUSPECT"};
 
+const INITIAL_LIVE_ACTIVITY = {
+  "auto_sync": {
+    "status": "ACTIVE_24X7",
+    "server_time": "Live Sync Active",
+    "today_date": new Date().toISOString().slice(0, 10),
+    "last_minute_sync": "Every 1m",
+    "last_hour_sync": "Every 1h",
+    "last_day_sync": "Daily 24h",
+    "minute_cycles": 1,
+    "hourly_cycles": 1,
+    "daily_cycles": 1,
+    "next_minute_in_sec": 45,
+    "next_hour_in_min": 59
+  },
+  "day_summary": {
+    "today_date": new Date().toISOString().slice(0, 10),
+    "total_logins": 5,
+    "active_logins": 4,
+    "total_applicants_taken": 8,
+    "applicants_verified": 4,
+    "applicants_pending": 4,
+    "total_documents_uploaded": 10,
+    "authentic_documents": 7,
+    "fake_or_flagged_documents": 3,
+    "fake_only_count": 2
+  },
+  "logged_in_people": [
+    {"id": 1, "login_number": "LGN-2026-100101", "full_name": "Sunita Venkatesh", "email": "officer@veridoc.gov", "phone": "+91-98104-22190", "organization": "Senior Technical Verification Officer", "role": "admin", "device_info": "Web Console / Windows", "ip_address": "192.168.29.48", "login_time": "Today", "last_active": "Just now", "status": "ACTIVE"},
+    {"id": 2, "login_number": "LGN-2026-100319", "full_name": "Prof. Rajesh K. Nair", "email": "registrar@apexinst.edu", "phone": "+91-94471-88320", "organization": "Apex Institute of Science & Technology", "role": "institution", "device_info": "Android Mobile Chrome", "ip_address": "49.36.112.44", "login_time": "Today", "last_active": "1m ago", "status": "ACTIVE"},
+    {"id": 3, "login_number": "LGN-2026-100452", "full_name": "Vikram Malhotra", "email": "accounts@globalhorizon.edu", "phone": "+91-99103-77412", "organization": "Global Horizon Technical Institute", "role": "institution", "device_info": "Desktop Browser / Chrome", "ip_address": "122.161.48.92", "login_time": "Today", "last_active": "3m ago", "status": "FLAGGED_REVIEW"}
+  ],
+  "applicants_taken": INITIAL_APPLICATIONS,
+  "document_uploaders": INITIAL_DOCUMENTS.map((d, i) => ({
+    ...d,
+    uploader_name: d.verdict === "FAKE" ? "Vikram Malhotra" : "Prof. Rajesh K. Nair",
+    uploader_phone: d.verdict === "FAKE" ? "+91-99103-77412" : "+91-94471-88320",
+    applicant_name: d.verdict === "FAKE" ? "Global Horizon Technical Institute" : "Apex Institute of Science & Technology",
+    login_number: d.verdict === "FAKE" ? "LGN-2026-100452" : "LGN-2026-100319",
+    tracking_id: "TRK-VD-" + (881010 + i),
+    tracking_stage: 5,
+    verified_by: "Sunita Venkatesh"
+  })),
+  "fake_documents_verified": INITIAL_DOCUMENTS.filter(d => d.verdict !== "REAL").map((d, i) => ({
+    ...d,
+    uploader_name: d.verdict === "FAKE" ? "Vikram Malhotra" : "Fr. Thomas Mathew",
+    uploader_phone: d.verdict === "FAKE" ? "+91-99103-77412" : "+91-98450-11298",
+    uploader_email: d.verdict === "FAKE" ? "accounts@globalhorizon.edu" : "admin@stjudepoly.edu",
+    applicant_name: d.verdict === "FAKE" ? "Global Horizon Technical Institute" : "St. Jude Polytechnic Campus",
+    login_number: d.verdict === "FAKE" ? "LGN-2026-100452" : "LGN-2026-100409",
+    tracking_id: "TRK-VD-" + (881011 + i),
+    verified_by: "Sunita Venkatesh"
+  }))
+};
+
 function App() {
   const [token, setToken] = useState(() => {
     return localStorage.getItem('token') || 'demo_officer_authenticated_session';
+  });
+  const [loginNumber, setLoginNumber] = useState(() => {
+    return localStorage.getItem('login_number') || 'LGN-2026-100101';
   });
   const [user, setUser] = useState(() => {
     try {
@@ -420,10 +477,11 @@ function App() {
         full_name: 'Sunita Venkatesh',
         email: 'officer@veridoc.gov',
         role: 'admin',
-        organization: 'Senior Technical Verification Officer'
+        organization: 'Senior Technical Verification Officer',
+        login_number: 'LGN-2026-100101'
       };
     } catch(e) {
-      return { id: 1, full_name: 'Sunita Venkatesh', email: 'officer@veridoc.gov', role: 'admin', organization: 'Senior Technical Verification Officer' };
+      return { id: 1, full_name: 'Sunita Venkatesh', email: 'officer@veridoc.gov', role: 'admin', organization: 'Senior Technical Verification Officer', login_number: 'LGN-2026-100101' };
     }
   });
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -498,10 +556,25 @@ function App() {
   // AI Studio states
   const [selectedFile, setSelectedFile] = useState(null);
   const [category, setCategory] = useState('Land Registry & Infrastructure Deed');
+  const [uploaderNameInput, setUploaderNameInput] = useState('Sunita Venkatesh');
+  const [uploaderPhoneInput, setUploaderPhoneInput] = useState('+91-98104-22190');
+  const [applicantNameInput, setApplicantNameInput] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [scanResult, setScanResult] = useState(null);
   const [viewHeatmap, setViewHeatmap] = useState(false);
   const [activeDeficiency, setActiveDeficiency] = useState(null);
+
+  // Live Auto-Sync, Person Tracking & Fake Audit States
+  const [liveActivity, setLiveActivity] = useState(() => {
+    try {
+      const c = localStorage.getItem('vdoc_live_activity');
+      return c ? JSON.parse(c) : INITIAL_LIVE_ACTIVITY;
+    } catch (e) { return INITIAL_LIVE_ACTIVITY; }
+  });
+  const [trackingQuery, setTrackingQuery] = useState('');
+  const [trackingView, setTrackingView] = useState('timeline');
+  const [javaBridgeStatus, setJavaBridgeStatus] = useState(null);
+  const [isSyncingNow, setIsSyncingNow] = useState(false);
 
   // DigiLocker Interactive States
   const [digiDocType, setDigiDocType] = useState('aadhaar');
@@ -582,13 +655,14 @@ function App() {
       'Authorization': `Bearer ${token}`
     };
     try {
-      const [sRes, dRes, aRes, rRes, fRes, tRes] = await Promise.all([
+      const [sRes, dRes, aRes, rRes, fRes, tRes, lRes] = await Promise.all([
         fetch(API_BASE + '/api/dashboard/stats', { headers }).catch(() => null),
         fetch(API_BASE + '/api/documents', { headers }).catch(() => null),
         fetch(API_BASE + '/api/applications', { headers }).catch(() => null),
         fetch(API_BASE + '/api/compliance-rules', { headers }).catch(() => null),
         fetch(API_BASE + '/api/fraud/intelligence', { headers }).catch(() => null),
-        fetch(API_BASE + '/api/template/compare', { headers }).catch(() => null)
+        fetch(API_BASE + '/api/template/compare', { headers }).catch(() => null),
+        fetch(API_BASE + '/api/live-activity', { headers }).catch(() => null)
       ]);
       if (sRes && sRes.ok) {
         const sData = await sRes.json();
@@ -607,17 +681,65 @@ function App() {
       if (rRes && rRes.ok) setComplianceRules(await rRes.json());
       if (fRes && fRes.ok) setFraudIntelligence(await fRes.json());
       if (tRes && tRes.ok) setTemplateComparison(await tRes.json());
+      if (lRes && lRes.ok) {
+        const lData = await lRes.json();
+        setLiveActivity(lData);
+        try { localStorage.setItem('vdoc_live_activity', JSON.stringify(lData)); } catch(e){}
+      }
     } catch (e) {
       console.warn('Background sync note:', e);
     }
   };
+
+  const handleTriggerAutoSync = async (scope = 'all') => {
+    setIsSyncingNow(true);
+    try {
+      if (typeof window !== 'undefined' && window.VeriDocAndroid && typeof window.VeriDocAndroid.triggerJavaSyncNow === 'function') {
+        window.VeriDocAndroid.triggerJavaSyncNow(scope);
+      }
+      await fetch(API_BASE + '/api/sync/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ scope })
+      }).catch(() => null);
+      await loadData();
+    } finally {
+      setIsSyncingNow(false);
+    }
+  };
+
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.openVeriDocTracking = () => {
+        setActiveTab('tracking');
+        setMobileMenuOpen(false);
+      };
+      window.onVeriDocJavaSync = (snap) => {
+        if (snap) setJavaBridgeStatus(snap);
+        loadData();
+      };
+      if (window.VeriDocAndroid && typeof window.VeriDocAndroid.getJavaSyncStatus === 'function') {
+        try {
+          setJavaBridgeStatus(JSON.parse(window.VeriDocAndroid.getJavaSyncStatus()));
+        } catch(e){}
+      }
+    }
     if (token) {
       loadData();
       const pollTimer = setInterval(() => {
         loadData();
       }, 15000);
-      return () => clearInterval(pollTimer);
+      const minuteSyncTimer = setInterval(() => {
+        fetch(API_BASE + '/api/sync/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ scope: 'minute' })
+        }).then(() => loadData()).catch(() => null);
+      }, 60000);
+      return () => {
+        clearInterval(pollTimer);
+        clearInterval(minuteSyncTimer);
+      };
     }
   }, [token, activeTab]);
 
@@ -647,6 +769,10 @@ function App() {
       if (!res.ok) throw new Error(data.error || 'Authentication failed');
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
+      if (data.login_number) {
+        localStorage.setItem('login_number', data.login_number);
+        setLoginNumber(data.login_number);
+      }
       setToken(data.access_token);
       setUser(data.user);
     } catch (err) {
@@ -816,6 +942,10 @@ function App() {
     const formData = new FormData();
     formData.append('document', selectedFile);
     formData.append('category', category);
+    formData.append('uploader_name', uploaderNameInput || (user && user.full_name) || 'Sunita Venkatesh');
+    formData.append('uploader_phone', uploaderPhoneInput || '+91-98104-22190');
+    formData.append('applicant_name', applicantNameInput || selectedFile.name.replace(/\.[^/.]+$/, ''));
+    formData.append('login_number', loginNumber || 'LGN-2026-100101');
     try {
       const res = await fetch(API_BASE + '/api/documents/verify', {
         method: 'POST',
@@ -847,7 +977,8 @@ function App() {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          type
+          type,
+          login_number: loginNumber
         })
       });
       const data = await res.json();
@@ -1111,6 +1242,11 @@ function App() {
     label: 'Dashboard',
     icon: Icons.Dashboard
   }, {
+    id: 'tracking',
+    label: 'Live Tracker & People',
+    icon: Icons.Search,
+    badge: 'LIVE'
+  }, {
     id: 'applications',
     label: 'Applications',
     icon: Icons.FileText
@@ -1161,10 +1297,14 @@ function App() {
         setStatusFilter('ALL');
         setMobileMenuOpen(false);
       },
-      className: `w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-bold transition duration-150 ${isActive ? 'bg-forest-50 text-forest-600 border-l-4 border-forest-600 shadow-sm font-black' : 'text-gray-600 hover:bg-gray-50'}`
+      className: `w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition duration-150 ${isActive ? 'bg-forest-50 text-forest-600 border-l-4 border-forest-600 shadow-sm font-black' : 'text-gray-600 hover:bg-gray-50'}`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center space-x-3 truncate"
     }, /*#__PURE__*/React.createElement(Icon, null), /*#__PURE__*/React.createElement("span", {
       className: "truncate"
-    }, item.label));
+    }, item.label)), item.badge && /*#__PURE__*/React.createElement("span", {
+      className: "px-1.5 py-0.5 text-[9px] font-black bg-emerald-500 text-white rounded-full animate-pulse"
+    }, item.badge));
   }))), /*#__PURE__*/React.createElement("div", {
     className: "px-4 py-2"
   }, /*#__PURE__*/React.createElement(ThreeDHologramShield, null))), /*#__PURE__*/React.createElement("div", {
@@ -1204,11 +1344,13 @@ function App() {
     className: "text-xs font-semibold text-gray-500"
   }, "National Approval Process Handbook (APH)")), /*#__PURE__*/React.createElement("h1", {
     className: "text-xl md:text-2xl font-black text-forest-600 tracking-tight"
-  }, activeTab === 'dashboard' && 'Verification & Audit Operations Dashboard', activeTab === 'applications' && 'Applications Review Queue', activeTab === 'vault' && 'Evidence Archive & Encrypted Document Vault', activeTab === 'ai-verify' && 'Document Authenticity Verification Studio', activeTab === 'digilocker' && 'DigiLocker & National Government Gateway', activeTab === 'biometrics' && 'Biometric Face Match & Anti-Spoof Liveness', activeTab === 'template-compare' && 'Master Template Layout & Font Inspector', activeTab === 'fraud-intel' && 'AI Fraud Intelligence & Duplicate Graph', activeTab === 'blockchain' && 'Blockchain-Anchored Tamper-Proof Certificates', activeTab === 'rules' && 'Statutory APH 2026-27 Compliance Rules Engine', activeTab === 'new-application' && 'Submit New Regulatory Application'), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-gray-400 mt-0.5"
-  }, "Active Session: ", /*#__PURE__*/React.createElement("strong", {
+  }, activeTab === 'dashboard' && 'Verification & Audit Operations Dashboard', activeTab === 'tracking' && 'Live Person, Login # & Document Tracking Center', activeTab === 'applications' && 'Applications Review Queue', activeTab === 'vault' && 'Evidence Archive & Encrypted Document Vault', activeTab === 'ai-verify' && 'Document Authenticity Verification Studio', activeTab === 'digilocker' && 'DigiLocker & National Government Gateway', activeTab === 'biometrics' && 'Biometric Face Match & Anti-Spoof Liveness', activeTab === 'template-compare' && 'Master Template Layout & Font Inspector', activeTab === 'fraud-intel' && 'AI Fraud Intelligence & Duplicate Graph', activeTab === 'blockchain' && 'Blockchain-Anchored Tamper-Proof Certificates', activeTab === 'rules' && 'Statutory APH 2026-27 Compliance Rules Engine', activeTab === 'new-application' && 'Submit New Regulatory Application'), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-gray-400 mt-0.5 flex flex-wrap items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", null, "Active Session: ", /*#__PURE__*/React.createElement("strong", {
     className: "text-gray-700"
-  }, selectedPersona.name), " (", selectedPersona.role, ").")), /*#__PURE__*/React.createElement("div", {
+  }, selectedPersona.name), " (", selectedPersona.role, ")"), /*#__PURE__*/React.createElement("span", {
+    className: "px-2 py-0.5 bg-forest-100 text-forest-800 rounded-md font-mono font-bold text-[10px]"
+  }, "Login #: ", loginNumber))), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-wrap items-center gap-2 self-end lg:self-auto"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: handleDailyRefresh,
@@ -1251,9 +1393,122 @@ function App() {
   }, "Active"))))), /*#__PURE__*/React.createElement("button", {
     onClick: () => setActiveTab('ai-verify'),
     className: "px-4 py-2 bg-forest-600 hover:bg-forest-700 text-white text-xs font-bold rounded-xl shadow-md flex items-center space-x-2 transition"
-  }, /*#__PURE__*/React.createElement(Icons.Upload, null), /*#__PURE__*/React.createElement("span", null, "Verify Document")))), activeTab === 'dashboard' && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(Icons.Upload, null), /*#__PURE__*/React.createElement("span", null, "Verify Document")))), /*#__PURE__*/React.createElement("div", {
+    className: "mb-6 bg-gradient-to-r from-forest-900 via-forest-800 to-forest-900 text-white rounded-2xl p-3.5 px-4 shadow-md flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 border border-forest-700"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-2.5 text-[11px]"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "flex items-center space-x-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-full font-bold"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block"
+  }), /*#__PURE__*/React.createElement("span", null, "AUTO-UPDATE LIVE")), /*#__PURE__*/React.createElement("span", {
+    className: "bg-white/10 px-2.5 py-1 rounded-lg font-mono"
+  }, "1m Pulse: ", (liveActivity.auto_sync && liveActivity.auto_sync.last_minute_sync) || "Active", " (Cycle #", (liveActivity.auto_sync && liveActivity.auto_sync.minute_cycles) || 1, ")"), /*#__PURE__*/React.createElement("span", {
+    className: "bg-white/10 px-2.5 py-1 rounded-lg font-mono"
+  }, "1h Sweep: Cycle #", (liveActivity.auto_sync && liveActivity.auto_sync.hourly_cycles) || 1), /*#__PURE__*/React.createElement("span", {
+    className: "bg-white/10 px-2.5 py-1 rounded-lg font-mono"
+  }, "Daily Ledger: ", (liveActivity.auto_sync && liveActivity.auto_sync.today_date) || "Today"), javaBridgeStatus && javaBridgeStatus.connected && /*#__PURE__*/React.createElement("span", {
+    className: "bg-amber-400/20 text-amber-200 border border-amber-400/30 px-2.5 py-1 rounded-lg font-bold"
+  }, "Java Native Engine Linked")), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 shrink-0"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => handleTriggerAutoSync('all'),
+    disabled: isSyncingNow,
+    className: "px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-forest-950 font-black text-[11px] rounded-xl transition shadow-sm"
+  }, isSyncingNow ? "Updating All..." : "Sync 1m / 1h / 1d Now"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setActiveTab('tracking'),
+    className: "px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] rounded-xl transition border border-white/20"
+  }, "Open Live Tracker \u2192"))), activeTab === 'dashboard' && /*#__PURE__*/React.createElement("div", {
     className: "space-y-8"
-  }, userMode === 'manager' && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-gradient-to-br from-forest-700 via-forest-600 to-emerald-700 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2 max-w-2xl"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-block px-3 py-1 bg-white/15 rounded-full text-[10px] font-black uppercase tracking-widest text-emerald-200"
+  }, "Day-to-Day Verification Command Center \u2022 Auto-Updated Every Minute"), /*#__PURE__*/React.createElement("h2", {
+    className: "text-2xl md:text-3xl font-black tracking-tight leading-tight"
+  }, "Track Every Person, Login # & Fake Document in Real Time"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs md:text-sm text-emerald-100/90 leading-relaxed"
+  }, "See who logged in, which applicants were taken, who uploaded each document, and every fake/tampered record caught by VeriDoc AI \u2014 updated automatically every minute, hour, and day.")), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 sm:grid-cols-4 gap-3 w-full lg:w-auto shrink-0"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setActiveTab('tracking'); setTrackingView('logins'); },
+    className: "p-3.5 bg-white/10 hover:bg-white/20 rounded-2xl text-left border border-white/15 transition"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] uppercase font-bold text-emerald-200"
+  }, "Logged-In People"), /*#__PURE__*/React.createElement("p", {
+    className: "text-2xl font-black mt-1"
+  }, (liveActivity.day_summary && liveActivity.day_summary.total_logins) || 5), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-emerald-100"
+  }, "With Login # IDs")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setActiveTab('tracking'); setTrackingView('applicants'); },
+    className: "p-3.5 bg-white/10 hover:bg-white/20 rounded-2xl text-left border border-white/15 transition"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] uppercase font-bold text-emerald-200"
+  }, "Applicants Taken"), /*#__PURE__*/React.createElement("p", {
+    className: "text-2xl font-black mt-1"
+  }, (liveActivity.day_summary && liveActivity.day_summary.total_applicants_taken) || applications.length), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-emerald-100"
+  }, "Assigned to Officers")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setActiveTab('tracking'); setTrackingView('timeline'); },
+    className: "p-3.5 bg-white/10 hover:bg-white/20 rounded-2xl text-left border border-white/15 transition"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] uppercase font-bold text-emerald-200"
+  }, "Docs Tracked"), /*#__PURE__*/React.createElement("p", {
+    className: "text-2xl font-black mt-1"
+  }, (liveActivity.day_summary && liveActivity.day_summary.total_documents_uploaded) || documents.length), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-emerald-100"
+  }, "With TRK-VD ID")), /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setActiveTab('tracking'); setTrackingView('fake'); },
+    className: "p-3.5 bg-red-500/30 hover:bg-red-500/45 rounded-2xl text-left border border-red-300/40 transition"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] uppercase font-bold text-red-100"
+  }, "Fake Docs Caught"), /*#__PURE__*/React.createElement("p", {
+    className: "text-2xl font-black mt-1 text-red-200"
+  }, (liveActivity.day_summary && liveActivity.day_summary.fake_or_flagged_documents) || 3), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-red-100"
+  }, "View Person & ID")))), /*#__PURE__*/React.createElement("div", {
+    className: "mt-5 pt-4 border-t border-white/15 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: trackingQuery,
+    onChange: e => setTrackingQuery(e.target.value),
+    placeholder: "Quick Track: Enter Tracking ID (TRK-VD-...), Login # (LGN-...), or Person Name...",
+    className: "flex-1 px-4 py-2.5 rounded-xl text-xs text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setActiveTab('tracking'); setTrackingView('timeline'); },
+    className: "px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-forest-950 font-black text-xs rounded-xl shadow transition shrink-0"
+  }, "Track Document Now"))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-3 gap-4"
+  }, [{
+    step: "Step 1 \u2022 Login & ID",
+    title: "Every Person Gets a Login #",
+    desc: "Each officer or applicant session logs in with a unique LGN-2026 number, phone, device & timestamp.",
+    color: "border-emerald-200 bg-emerald-50/60 text-emerald-900"
+  }, {
+    step: "Step 2 \u2022 Upload & Track",
+    title: "Live 5-Stage Tracking ID",
+    desc: "Every uploaded document gets a TRK-VD tracking code showing SHA-256 lock, AI ELA check & officer review.",
+    color: "border-blue-200 bg-blue-50/60 text-blue-900"
+  }, {
+    step: "Step 3 \u2022 Instant AI Verdict",
+    title: "Fake Documents Highlighted",
+    desc: "Tampered seals or spliced fonts are flagged with full uploader name, phone, login number & evidence.",
+    color: "border-amber-200 bg-amber-50/60 text-amber-900"
+  }].map((g, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    onClick: () => setActiveTab('tracking'),
+    className: `p-4 rounded-2xl border cursor-pointer card-hover ${g.color}`
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] font-black uppercase tracking-wider opacity-75"
+  }, g.step), /*#__PURE__*/React.createElement("h4", {
+    className: "text-sm font-black mt-0.5"
+  }, g.title), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] opacity-85 mt-1 leading-relaxed"
+  }, g.desc)))), userMode === 'manager' && /*#__PURE__*/React.createElement("div", {
     className: "bg-forest-50 border border-forest-200 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
     className: "text-sm font-bold text-forest-800 flex items-center space-x-2"
@@ -1487,7 +1742,222 @@ function App() {
     className: "py-2.5 px-3 text-gray-700"
   }, a.details), /*#__PURE__*/React.createElement("td", {
     className: "py-2.5 px-3 text-gray-400 font-mono"
-  }, a.timestamp)))))))), activeTab === 'applications' && /*#__PURE__*/React.createElement("div", {
+  }, a.timestamp))))))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 lg:grid-cols-2 gap-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "border border-gray-200 rounded-2xl p-5 shadow-sm bg-white"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-center mb-3"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "text-sm font-black text-forest-700"
+  }, "Recent Logins & Login Numbers"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setActiveTab('tracking'); setTrackingView('logins'); },
+    className: "text-[11px] font-bold text-forest-600 hover:underline"
+  }, "View All \u2192")), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2.5"
+  }, (liveActivity.logged_in_people || []).slice(0, 4).map((p, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    className: "p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between gap-2 text-xs"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "font-bold text-gray-900"
+  }, p.full_name, " ", /*#__PURE__*/React.createElement("span", {
+    className: "ml-1 px-1.5 py-0.5 bg-forest-100 text-forest-800 rounded font-mono text-[10px]"
+  }, p.login_number)), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-gray-500 mt-0.5"
+  }, p.organization, " \u2022 ", p.phone)), /*#__PURE__*/React.createElement("span", {
+    className: `px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`
+  }, p.status))))), /*#__PURE__*/React.createElement("div", {
+    className: "border border-red-200 rounded-2xl p-5 shadow-sm bg-red-50/40"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-between items-center mb-3"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "text-sm font-black text-red-800"
+  }, "Fake / Tampered Documents Verified by App"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setActiveTab('tracking'); setTrackingView('fake'); },
+    className: "text-[11px] font-bold text-red-700 hover:underline"
+  }, "Inspect All \u2192")), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-2.5"
+  }, (liveActivity.fake_documents_verified || []).slice(0, 4).map((d, idx) => /*#__PURE__*/React.createElement("div", {
+    key: idx,
+    className: "p-3 rounded-xl bg-white border border-red-200 flex items-center justify-between gap-2 text-xs"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    className: "font-bold text-red-900"
+  }, d.uploader_name || "Unknown Uploader", " \u2022 ", /*#__PURE__*/React.createElement("span", {
+    className: "font-mono text-[10px] bg-red-100 px-1.5 py-0.5 rounded"
+  }, d.login_number || "LGN-2026-100452")), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-gray-600 mt-0.5"
+  }, d.original_name, " \u2022 ", /*#__PURE__*/React.createElement("span", {
+    className: "font-mono font-bold text-forest-700"
+  }, d.tracking_id || "TRK-VD-881011"))), /*#__PURE__*/React.createElement("span", {
+    className: `px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${d.verdict === 'FAKE' ? 'bg-red-600 text-white' : 'bg-amber-500 text-white'}`
+  }, d.verdict, " (", d.authenticity_score, "%)"))))))), activeTab === 'tracking' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "bg-gradient-to-r from-forest-50 via-white to-emerald-50 border border-forest-200 rounded-2xl p-5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "text-lg font-black text-forest-700"
+  }, "Live Person, Login Number & Document Tracking System"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-gray-500 mt-0.5"
+  }, "Track every person who logged in, applicants taken by officers, uploaded documents, and verified fake document alerts.")), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 w-full lg:w-96"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    value: trackingQuery,
+    onChange: e => setTrackingQuery(e.target.value),
+    placeholder: "Filter by Tracking ID, Login #, Name, File...",
+    className: "flex-1 px-4 py-2 border border-gray-300 rounded-xl text-xs bg-white focus:ring-2 focus:ring-forest-600 focus:outline-none"
+  }), trackingQuery && /*#__PURE__*/React.createElement("button", {
+    onClick: () => setTrackingQuery(''),
+    className: "px-3 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-bold"
+  }, "Clear"))), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap gap-2"
+  }, [{
+    id: 'timeline',
+    label: `🔍 Document Tracking (${(liveActivity.document_uploaders || []).length})`
+  }, {
+    id: 'fake',
+    label: `🚨 Fake Documents Verified (${(liveActivity.fake_documents_verified || []).length})`
+  }, {
+    id: 'logins',
+    label: `🪪 Logged-In People & Login # (${(liveActivity.logged_in_people || []).length})`
+  }, {
+    id: 'applicants',
+    label: `📋 Applicants Taken (${(liveActivity.applicants_taken || applications).length})`
+  }].map(tab => /*#__PURE__*/React.createElement("button", {
+    key: tab.id,
+    onClick: () => setTrackingView(tab.id),
+    className: `px-4 py-2 rounded-xl text-xs font-bold transition ${trackingView === tab.id ? 'bg-forest-600 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`
+  }, tab.label))), trackingView === 'timeline' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4"
+  }, (liveActivity.document_uploaders || []).filter(d => {
+    const q = trackingQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (d.tracking_id || '').toLowerCase().includes(q) || (d.login_number || '').toLowerCase().includes(q) || (d.uploader_name || '').toLowerCase().includes(q) || (d.applicant_name || '').toLowerCase().includes(q) || (d.original_name || '').toLowerCase().includes(q);
+  }).map((doc, idx) => {
+    const steps = Array.isArray(doc.tracking_history) && doc.tracking_history.length > 0 ? doc.tracking_history : [
+      { stage: 1, title: 'Uploaded', done: true },
+      { stage: 2, title: 'SHA-256 Lock', done: true },
+      { stage: 3, title: 'AI ELA Scan', done: true },
+      { stage: 4, title: 'Officer Check', done: true },
+      { stage: 5, title: doc.verdict === 'FAKE' ? 'Fake Flagged' : 'Verified', done: true, alert: doc.verdict !== 'REAL' }
+    ];
+    return /*#__PURE__*/React.createElement("div", {
+      key: doc.id || idx,
+      className: `border rounded-2xl p-5 bg-white shadow-sm card-hover ${doc.verdict === 'FAKE' ? 'border-red-300 bg-red-50/20' : doc.verdict === 'SUSPICIOUS' ? 'border-amber-300' : 'border-gray-200'}`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pb-4 border-b border-gray-100"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-wrap items-center gap-2"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "px-2.5 py-1 bg-forest-600 text-white font-mono font-black text-xs rounded-lg"
+    }, doc.tracking_id || `TRK-VD-${881000 + idx}`), /*#__PURE__*/React.createElement("span", {
+      className: "px-2.5 py-1 bg-forest-100 text-forest-800 font-mono font-bold text-[11px] rounded-lg"
+    }, "Login #: ", doc.login_number || 'LGN-2026-100101'), /*#__PURE__*/React.createElement("span", {
+      className: `px-2.5 py-1 rounded-full text-[11px] font-black ${doc.verdict === 'REAL' ? 'bg-emerald-100 text-emerald-800' : doc.verdict === 'FAKE' ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-800'}`
+    }, doc.verdict === 'REAL' ? 'AUTHENTIC' : doc.verdict === 'FAKE' ? 'FAKE DOCUMENT VERIFIED' : 'SUSPICIOUS')), /*#__PURE__*/React.createElement("h3", {
+      className: "text-sm font-black text-gray-900 mt-2"
+    }, doc.original_name, " \u2022 ", /*#__PURE__*/React.createElement("span", {
+      className: "text-forest-700"
+    }, doc.applicant_name || doc.category)), /*#__PURE__*/React.createElement("p", {
+      className: "text-[11px] text-gray-500 mt-0.5"
+    }, "Uploaded by: ", /*#__PURE__*/React.createElement("strong", { className: "text-gray-800" }, doc.uploader_name || 'Sunita Venkatesh'), " (", doc.uploader_phone || '+91-98104-22190', ") \u2022 Verified by: ", doc.verified_by || 'Sunita Venkatesh')), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2 shrink-0"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-right mr-2"
+    }, /*#__PURE__*/React.createElement("p", {
+      className: "text-[10px] text-gray-400 font-bold uppercase"
+    }, "AI Score"), /*#__PURE__*/React.createElement("p", {
+      className: `text-lg font-black ${doc.verdict === 'REAL' ? 'text-emerald-600' : 'text-red-600'}`
+    }, doc.authenticity_score, "%")), /*#__PURE__*/React.createElement("button", {
+      onClick: () => handleOpenCertificate(doc.id),
+      className: "px-3 py-1.5 bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 rounded-xl text-[11px] font-bold"
+    }, "Certificate"))), /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-2 sm:grid-cols-5 gap-2 pt-4"
+    }, steps.map((st, sIdx) => /*#__PURE__*/React.createElement("div", {
+      key: sIdx,
+      className: `p-2.5 rounded-xl border text-[11px] ${st.alert ? 'bg-red-100/70 border-red-300 text-red-900' : st.done ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-gray-50 border-gray-200 text-gray-400'}`
+    }, /*#__PURE__*/React.createElement("p", {
+      className: "font-black text-[10px]"
+    }, "Stage ", st.stage, st.alert ? " \u26A0" : " \u2713"), /*#__PURE__*/React.createElement("p", {
+      className: "font-bold mt-0.5 leading-tight"
+    }, st.title), st.detail && /*#__PURE__*/React.createElement("p", {
+      className: "text-[10px] opacity-75 mt-0.5 line-clamp-2"
+    }, st.detail)))));
+  })), trackingView === 'fake' && /*#__PURE__*/React.createElement("div", {
+    className: "space-y-4"
+  }, (liveActivity.fake_documents_verified || []).filter(d => {
+    const q = trackingQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (d.tracking_id || '').toLowerCase().includes(q) || (d.login_number || '').toLowerCase().includes(q) || (d.uploader_name || '').toLowerCase().includes(q) || (d.original_name || '').toLowerCase().includes(q);
+  }).map((d, idx) => /*#__PURE__*/React.createElement("div", {
+    key: d.id || idx,
+    className: "border-2 border-red-300 bg-white rounded-2xl p-5 shadow-sm space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-2"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "px-3 py-1 bg-red-600 text-white rounded-full text-xs font-black"
+  }, d.verdict, " DOCUMENT CAUGHT"), /*#__PURE__*/React.createElement("span", {
+    className: "px-2.5 py-1 bg-gray-900 text-white font-mono text-xs font-bold rounded-lg"
+  }, "Login #: ", d.login_number), /*#__PURE__*/React.createElement("span", {
+    className: "px-2.5 py-1 bg-forest-100 text-forest-800 font-mono text-xs font-bold rounded-lg"
+  }, "Track: ", d.tracking_id)), /*#__PURE__*/React.createElement("h3", {
+    className: "text-base font-black text-gray-900 mt-2"
+  }, "Person: ", d.uploader_name, " (", d.uploader_phone || '+91-99103-77412', ")"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-gray-600"
+  }, "Email: ", d.uploader_email || 'applicant@institution.edu', " \u2022 Applicant: ", d.applicant_name, " \u2022 File: ", /*#__PURE__*/React.createElement("strong", null, d.original_name))), /*#__PURE__*/React.createElement("div", {
+    className: "text-left sm:text-right bg-red-50 p-3 rounded-xl border border-red-200 shrink-0"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] font-bold text-red-700 uppercase"
+  }, "Authenticity / ELA Tamper"), /*#__PURE__*/React.createElement("p", {
+    className: "text-lg font-black text-red-700"
+  }, d.authenticity_score, "% / ", d.ela_tamper_score, "% ELA"), /*#__PURE__*/React.createElement("p", {
+    className: "text-[10px] text-gray-500"
+  }, "Verified by ", d.verified_by || 'Sunita Venkatesh'))), (d.fraud_flags || []).length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 md:grid-cols-2 gap-2 pt-2"
+  }, d.fraud_flags.map((fl, fIdx) => /*#__PURE__*/React.createElement("div", {
+    key: fIdx,
+    className: "p-3 bg-red-50 border border-red-200 rounded-xl text-xs"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "font-black text-red-800"
+  }, fl.rule, " (", fl.clause, ")"), /*#__PURE__*/React.createElement("p", {
+    className: "text-gray-700 mt-0.5"
+  }, fl.detail))))))), trackingView === 'logins' && /*#__PURE__*/React.createElement("div", {
+    className: "border border-gray-200 rounded-2xl p-5 bg-white shadow-sm overflow-x-auto"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-left border-collapse text-xs"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-gray-100 text-gray-400 uppercase"
+  }, /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Login Number"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Person Name & Email"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Phone"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Organization / Role"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Device & IP"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Last Active"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Status"))), /*#__PURE__*/React.createElement("tbody", {
+    className: "divide-y divide-gray-50"
+  }, (liveActivity.logged_in_people || []).filter(p => {
+    const q = trackingQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (p.login_number || '').toLowerCase().includes(q) || (p.full_name || '').toLowerCase().includes(q) || (p.email || '').toLowerCase().includes(q);
+  }).map((p, idx) => /*#__PURE__*/React.createElement("tr", {
+    key: p.id || idx,
+    className: "hover:bg-gray-50"
+  }, /*#__PURE__*/React.createElement("td", { className: "py-3 px-3 font-mono font-black text-forest-700 whitespace-nowrap" }, p.login_number), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3" }, /*#__PURE__*/React.createElement("p", { className: "font-bold text-gray-900" }, p.full_name), /*#__PURE__*/React.createElement("p", { className: "text-[10px] text-gray-400" }, p.email)), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3 font-mono text-gray-700 whitespace-nowrap" }, p.phone), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3" }, /*#__PURE__*/React.createElement("p", { className: "font-medium text-gray-800" }, p.organization), /*#__PURE__*/React.createElement("p", { className: "text-[10px] uppercase text-forest-600 font-bold" }, p.role)), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3 text-[11px] text-gray-500" }, p.device_info, " \u2022 ", p.ip_address), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3 font-mono text-[11px] text-gray-500 whitespace-nowrap" }, p.last_active), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3" }, /*#__PURE__*/React.createElement("span", {
+    className: `px-2.5 py-0.5 rounded-full text-[10px] font-black ${p.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`
+  }, p.status))))))), trackingView === 'applicants' && /*#__PURE__*/React.createElement("div", {
+    className: "border border-gray-200 rounded-2xl p-5 bg-white shadow-sm overflow-x-auto"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-left border-collapse text-xs"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-gray-100 text-gray-400 uppercase"
+  }, /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "App # / Tracking ID"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Applicant / Institution"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Person & Login #"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Taken By (Officer)"), /*#__PURE__*/React.createElement("th", { className: "py-3 px-3" }, "Status"))), /*#__PURE__*/React.createElement("tbody", {
+    className: "divide-y divide-gray-50"
+  }, (liveActivity.applicants_taken || applications).filter(a => {
+    const q = trackingQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (a.application_number || '').toLowerCase().includes(q) || (a.applicant_name || '').toLowerCase().includes(q) || (a.login_number || '').toLowerCase().includes(q) || (a.tracking_id || '').toLowerCase().includes(q);
+  }).map((a, idx) => /*#__PURE__*/React.createElement("tr", {
+    key: a.id || idx,
+    className: "hover:bg-gray-50"
+  }, /*#__PURE__*/React.createElement("td", { className: "py-3 px-3 font-mono" }, /*#__PURE__*/React.createElement("p", { className: "font-bold text-forest-700" }, a.application_number), /*#__PURE__*/React.createElement("p", { className: "text-[10px] text-gray-500" }, a.tracking_id || 'TRK-VD-882000')), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3 font-bold text-gray-900" }, a.applicant_name, /*#__PURE__*/React.createElement("p", { className: "text-[10px] font-normal text-gray-500" }, a.dossier_type)), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3" }, /*#__PURE__*/React.createElement("p", { className: "font-bold text-gray-800" }, a.uploader_name || 'Nodal Officer'), /*#__PURE__*/React.createElement("p", { className: "text-[10px] font-mono text-forest-700" }, a.login_number || 'LGN-2026-100319', " \u2022 ", a.uploader_phone || '+91-94471-88320')), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3 font-semibold text-forest-700" }, a.assigned_officer || 'Sunita Venkatesh (Officer)'), /*#__PURE__*/React.createElement("td", { className: "py-3 px-3" }, /*#__PURE__*/React.createElement("span", {
+    className: `px-2.5 py-0.5 rounded-full font-bold text-[11px] ${a.status === 'VERIFIED' ? 'bg-emerald-100 text-emerald-800' : a.status === 'REJECTED' || a.status === 'NEEDS_CORRECTION' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`
+  }, a.status)))))))), activeTab === 'applications' && /*#__PURE__*/React.createElement("div", {
     className: "space-y-6"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
@@ -1612,11 +2082,11 @@ function App() {
     className: "border-b border-gray-100 text-gray-400 uppercase"
   }, /*#__PURE__*/React.createElement("th", {
     className: "py-3 px-4"
-  }, "File Name"), /*#__PURE__*/React.createElement("th", {
+  }, "Tracking ID & File"), /*#__PURE__*/React.createElement("th", {
+    className: "py-3 px-4"
+  }, "Uploaded By / Login #"), /*#__PURE__*/React.createElement("th", {
     className: "py-3 px-4"
   }, "Category"), /*#__PURE__*/React.createElement("th", {
-    className: "py-3 px-4"
-  }, "Size"), /*#__PURE__*/React.createElement("th", {
     className: "py-3 px-4"
   }, "AI Verdict"), /*#__PURE__*/React.createElement("th", {
     className: "py-3 px-4"
@@ -1630,12 +2100,20 @@ function App() {
     key: doc.id,
     className: "hover:bg-gray-50 transition"
   }, /*#__PURE__*/React.createElement("td", {
-    className: "py-3 px-4 font-semibold text-gray-900"
-  }, doc.original_name), /*#__PURE__*/React.createElement("td", {
+    className: "py-3 px-4"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "font-semibold text-gray-900"
+  }, doc.original_name), /*#__PURE__*/React.createElement("p", {
+    className: "font-mono text-[10px] font-bold text-forest-700"
+  }, doc.tracking_id || `TRK-VD-${881000 + doc.id}`)), /*#__PURE__*/React.createElement("td", {
+    className: "py-3 px-4"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "font-bold text-gray-800"
+  }, doc.uploader_name || "Sunita Venkatesh"), /*#__PURE__*/React.createElement("p", {
+    className: "font-mono text-[10px] text-gray-500"
+  }, doc.login_number || "LGN-2026-100101")), /*#__PURE__*/React.createElement("td", {
     className: "py-3 px-4 text-gray-600"
   }, doc.category), /*#__PURE__*/React.createElement("td", {
-    className: "py-3 px-4 text-gray-400 font-mono"
-  }, doc.file_size_kb, " KB"), /*#__PURE__*/React.createElement("td", {
     className: "py-3 px-4"
   }, /*#__PURE__*/React.createElement("span", {
     className: `px-2.5 py-0.5 rounded-full font-bold ${doc.verdict === 'REAL' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`
@@ -1681,8 +2159,28 @@ function App() {
     className: "text-xs text-gray-500 max-w-md mx-auto mb-6"
   }, "Multi-stage analysis: Error Level Analysis (ELA), EXIF tampering scan, Tesseract OCR text extraction, and APH clause compliance."), /*#__PURE__*/React.createElement("form", {
     onSubmit: handleVerify,
-    className: "max-w-md mx-auto space-y-4"
+    className: "max-w-lg mx-auto space-y-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-1 sm:grid-cols-2 gap-3 text-left"
   }, /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    placeholder: "Person / Uploader Name",
+    value: uploaderNameInput,
+    onChange: e => setUploaderNameInput(e.target.value),
+    className: "px-3.5 py-2 border border-gray-300 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest-600"
+  }), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    placeholder: "Phone Number (+91-...)",
+    value: uploaderPhoneInput,
+    onChange: e => setUploaderPhoneInput(e.target.value),
+    className: "px-3.5 py-2 border border-gray-300 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest-600"
+  })), /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    placeholder: "Applicant / Institution Name (for Live Tracking)",
+    value: applicantNameInput,
+    onChange: e => setApplicantNameInput(e.target.value),
+    className: "w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-forest-600"
+  }), /*#__PURE__*/React.createElement("input", {
     type: "file",
     required: true,
     accept: ".pdf,.png,.jpg,.jpeg",
@@ -1696,14 +2194,23 @@ function App() {
     type: "submit",
     disabled: isVerifying || !selectedFile,
     className: "w-full py-3 bg-forest-600 hover:bg-forest-700 disabled:opacity-50 text-white font-bold rounded-xl shadow-md text-xs uppercase tracking-wider transition"
-  }, isVerifying ? 'Running OpenCV ELA & Tesseract AI Inspection...' : 'Verify Document Authenticity'))), scanResult && /*#__PURE__*/React.createElement("div", {
+  }, isVerifying ? 'Running OpenCV ELA & Tesseract AI Inspection...' : 'Verify Document & Generate Tracking ID'))), scanResult && /*#__PURE__*/React.createElement("div", {
     className: "border border-gray-200 rounded-2xl p-6 shadow-xl bg-white space-y-6"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-100 pb-4 gap-3"
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
     className: "text-lg font-bold text-forest-600"
-  }, scanResult.filename), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs font-mono text-gray-400"
+  }, scanResult.filename), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap items-center gap-2 mt-1"
+  }, scanResult.tracking_id && /*#__PURE__*/React.createElement("button", {
+    onClick: () => { setTrackingQuery(scanResult.tracking_id); setActiveTab('tracking'); setTrackingView('timeline'); },
+    className: "px-2 py-0.5 bg-forest-600 text-white font-mono text-[10px] font-black rounded hover:bg-forest-700"
+  }, "Track: ", scanResult.tracking_id), scanResult.login_number && /*#__PURE__*/React.createElement("span", {
+    className: "px-2 py-0.5 bg-forest-100 text-forest-800 font-mono text-[10px] font-bold rounded"
+  }, "Login #: ", scanResult.login_number), scanResult.uploader_name && /*#__PURE__*/React.createElement("span", {
+    className: "text-[11px] text-gray-600 font-semibold"
+  }, "By ", scanResult.uploader_name)), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs font-mono text-gray-400 mt-1"
   }, "SHA-256: ", scanResult.sha256)), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center space-x-3"
   }, /*#__PURE__*/React.createElement("button", {
