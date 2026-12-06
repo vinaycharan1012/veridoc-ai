@@ -1,5 +1,5 @@
-// VERIDOC Service Worker v1.0.0
-const CACHE_NAME = 'veridoc-cache-v1';
+// VERIDOC Service Worker v2.0.0 (Instant Stale-While-Revalidate + Offline Resilience)
+const CACHE_NAME = 'veridoc-cache-v2';
 const STATIC_ASSETS = [
   '/',
   '/static/index.html',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Network-first for dynamic API routes, cache-first for static assets
+  // Network-first for live API routes
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(event.request).catch(() => {
@@ -45,20 +45,25 @@ self.addEventListener('fetch', (event) => {
         });
       })
     );
-  } else {
+    return;
+  }
+
+  // Stale-while-revalidate for instant (<100ms) app shell & static assets
+  if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const respClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, respClone));
-          }
-          return response;
-        })
-        .catch(() => {
-          return caches.match(event.request).then((cached) => cached || caches.match('/'));
-        })
+      caches.open(CACHE_NAME).then((cache) => {
+        return cache.match(event.request).then((cachedResponse) => {
+          const networkFetch = fetch(event.request)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                cache.put(event.request, networkResponse.clone());
+              }
+              return networkResponse;
+            })
+            .catch(() => cachedResponse);
+          return cachedResponse || networkFetch;
+        });
+      })
     );
   }
 });
-

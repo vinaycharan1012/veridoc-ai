@@ -16,11 +16,14 @@
   <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
   
+  <!-- Preload App Script for Instant Execution -->
+  <link rel="preload" href="/static/app.js" as="script">
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- Three.js for 3D Holographic Visuals -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Three.js for 3D Holographic Visuals (non-blocking defer) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 
   <!-- React 18 & ReactDOM (High-Reliability CDN with Fallback) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -231,6 +234,17 @@
 
   <!-- Precompiled Pure Production JavaScript (Zero In-Browser Babel Lag, Instant Load) -->
   <script src="/static/app.js"></script>
+  <script>
+    // Friendly recovery UI if external CDN scripts fail on an offline/restricted network
+    setTimeout(function() {
+      if (!window.React || !window.ReactDOM) {
+        var root = document.getElementById('root');
+        if (root && root.innerHTML.indexOf('Regulatory Verification') !== -1) {
+          root.innerHTML += '<div style="margin-top:16px;"><button onclick="location.reload()" style="background:#1b4332;color:#fff;padding:10px 20px;border-radius:10px;border:none;font-weight:700;cursor:pointer;">Tap to Retry Connection</button></div>';
+        }
+      }
+    }, 6000);
+  </script>
 
   <!-- PWA Service Worker Registration -->
   <script>

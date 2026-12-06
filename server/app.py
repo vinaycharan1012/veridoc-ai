@@ -6,13 +6,16 @@ and Automated Verification Certificates.
 """
 import os
 import sys
+import gzip
 import json
 import time
 import hmac
 import base64
+import socket
 import hashlib
 import sqlite3
 import datetime
+import threading
 from http import HTTPStatus
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -425,23 +428,55 @@ def analyze_document_content(file_bytes: bytes, filename: str, category: str):
 # HTTP REQUEST HANDLER
 # ----------------------------------------------------
 class VeriDocServer(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def send_bytes(self, content, content_type, status=200, extra_headers=None, compressible=True):
+        use_gzip = False
+        if compressible and len(content) > 512:
+            accept_enc = self.headers.get("Accept-Encoding", "")
+            if "gzip" in accept_enc.lower():
+                content = gzip.compress(content, compresslevel=6)
+                use_gzip = True
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            if use_gzip:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(content)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def send_not_found(self):
+        try:
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def send_json(self, data, status=200):
         body = json.dumps(data).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.end_headers()
-        self.wfile.write(body)
+        self.send_bytes(body, "application/json; charset=utf-8", status=status)
 
     def do_OPTIONS(self):
-        self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.end_headers()
+        try:
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def get_current_user(self):
         auth_header = self.headers.get("Authorization", "")
@@ -479,15 +514,14 @@ class VeriDocServer(BaseHTTPRequestHandler):
             if os.path.exists(file_path):
                 with open(file_path, "rb") as f:
                     content = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(content)))
-                self.end_headers()
-                self.wfile.write(content)
+                self.send_bytes(
+                    content,
+                    "text/html; charset=utf-8",
+                    extra_headers={"Cache-Control": "no-cache"}
+                )
                 return
             else:
-                self.send_response(404)
-                self.end_headers()
+                self.send_not_found()
                 return
 
         if path == "/manifest.json":
@@ -495,12 +529,11 @@ class VeriDocServer(BaseHTTPRequestHandler):
             if os.path.exists(file_path):
                 with open(file_path, "rb") as f:
                     content = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/manifest+json; charset=utf-8")
-                self.send_header("Content-Length", str(len(content)))
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.end_headers()
-                self.wfile.write(content)
+                self.send_bytes(
+                    content,
+                    "application/manifest+json; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=3600"}
+                )
                 return
 
         if path == "/sw.js":
@@ -508,12 +541,14 @@ class VeriDocServer(BaseHTTPRequestHandler):
             if os.path.exists(file_path):
                 with open(file_path, "rb") as f:
                     content = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/javascript; charset=utf-8")
-                self.send_header("Content-Length", str(len(content)))
-                self.send_header("Service-Worker-Allowed", "/")
-                self.end_headers()
-                self.wfile.write(content)
+                self.send_bytes(
+                    content,
+                    "application/javascript; charset=utf-8",
+                    extra_headers={
+                        "Service-Worker-Allowed": "/",
+                        "Cache-Control": "no-cache"
+                    }
+                )
                 return
 
         if path == "/.well-known/assetlinks.json":
@@ -521,12 +556,7 @@ class VeriDocServer(BaseHTTPRequestHandler):
             if os.path.exists(file_path):
                 with open(file_path, "rb") as f:
                     content = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(content)))
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.end_headers()
-                self.wfile.write(content)
+                self.send_bytes(content, "application/json; charset=utf-8")
                 return
 
         if path in ("/app.js", "/static/app.js"):
@@ -534,16 +564,14 @@ class VeriDocServer(BaseHTTPRequestHandler):
             if os.path.exists(file_path):
                 with open(file_path, "rb") as f:
                     content = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/javascript; charset=utf-8")
-                self.send_header("Content-Length", str(len(content)))
-                self.send_header("Cache-Control", "public, max-age=3600")
-                self.end_headers()
-                self.wfile.write(content)
+                self.send_bytes(
+                    content,
+                    "application/javascript; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=3600"}
+                )
                 return
             else:
-                self.send_response(404)
-                self.end_headers()
+                self.send_not_found()
                 return
 
         if path.startswith("/static/"):
@@ -551,32 +579,38 @@ class VeriDocServer(BaseHTTPRequestHandler):
             file_path = os.path.join(STATIC_DIR, rel_name)
             if os.path.exists(file_path) and os.path.isfile(file_path):
                 content_type = "application/octet-stream"
+                compressible = False
                 if rel_name.endswith(".js"):
                     content_type = "application/javascript; charset=utf-8"
+                    compressible = True
                 elif rel_name.endswith(".css"):
                     content_type = "text/css; charset=utf-8"
+                    compressible = True
                 elif rel_name.endswith(".html"):
                     content_type = "text/html; charset=utf-8"
+                    compressible = True
                 elif rel_name.endswith(".png"):
                     content_type = "image/png"
                 elif rel_name.endswith(".jpg") or rel_name.endswith(".jpeg"):
                     content_type = "image/jpeg"
                 elif rel_name.endswith(".svg"):
                     content_type = "image/svg+xml"
+                    compressible = True
                 elif rel_name.endswith(".json"):
                     content_type = "application/json"
+                    compressible = True
 
                 with open(file_path, "rb") as f:
                     content = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", content_type)
-                self.send_header("Content-Length", str(len(content)))
-                self.end_headers()
-                self.wfile.write(content)
+                self.send_bytes(
+                    content,
+                    content_type,
+                    extra_headers={"Cache-Control": "public, max-age=86400"},
+                    compressible=compressible
+                )
                 return
             else:
-                self.send_response(404)
-                self.end_headers()
+                self.send_not_found()
                 return
 
         if path.startswith("/uploads/"):
@@ -585,15 +619,10 @@ class VeriDocServer(BaseHTTPRequestHandler):
             if os.path.exists(file_path) and os.path.isfile(file_path):
                 with open(file_path, "rb") as f:
                     content = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/octet-stream")
-                self.send_header("Content-Length", str(len(content)))
-                self.end_headers()
-                self.wfile.write(content)
+                self.send_bytes(content, "application/octet-stream", compressible=False)
                 return
             else:
-                self.send_response(404)
-                self.end_headers()
+                self.send_not_found()
                 return
 
         # Health & Keep-Alive Ping
@@ -1317,22 +1346,25 @@ class VeriDocServer(BaseHTTPRequestHandler):
 
 class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
+    allow_reuse_address = True
 
 def keep_cloud_alive():
     """Keeps the Render cloud container continuously awake 24/7 so it never sleeps."""
     import urllib.request
+    base_url = os.environ.get("RENDER_EXTERNAL_URL", "https://veridoc-ai-1-np0b.onrender.com").rstrip("/")
+    health_url = f"{base_url}/api/health"
     time.sleep(15)
     while True:
         try:
             req = urllib.request.Request(
-                "https://veridoc-ai-1-np0b.onrender.com/api/health",
+                health_url,
                 headers={"User-Agent": "VeriDoc-KeepAlive/1.0"}
             )
             with urllib.request.urlopen(req, timeout=20) as resp:
                 pass
         except Exception:
             pass
-        time.sleep(480) # Ping every 8 minutes to prevent 15-min idle spin-down
+        time.sleep(300) # Ping every 5 minutes to prevent 15-min idle spin-down
 
 def run_server():
     server = ThreadedHTTPServer(("0.0.0.0", PORT), VeriDocServer)
