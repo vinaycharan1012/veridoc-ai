@@ -762,6 +762,49 @@ body {
 /* Mobile menu btn */
 .mobile-menu-btn { display: none; }
 @media(max-width:768px) { .mobile-menu-btn { display: flex; } }
+
+/* ============================================================
+   NEW FEATURES: ACCESSIBILITY, SOS, HYDRATION & MED INFO
+   ============================================================ */
+body.large-text { font-size: 18px; }
+body.large-text .med-name, body.large-text .card-title { font-size: 19px; }
+body.large-text .med-sub, body.large-text .meal-chip, body.large-text .nav-item { font-size: 15px; }
+body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding: 13px 18px; }
+
+.sos-pill {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  color: white; border: none; border-radius: 10px;
+  padding: 8px 13px; font-size: 12px; font-weight: 800;
+  cursor: pointer; display: flex; align-items: center; gap: 5px;
+  box-shadow: 0 4px 14px rgba(239,68,68,0.4); transition: transform 0.2s;
+}
+.sos-pill:hover { transform: scale(1.05); }
+
+.water-grid {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin: 12px 0;
+}
+@media(max-width:600px) { .water-grid { grid-template-columns: repeat(4, 1fr); } }
+.water-glass {
+  background: var(--bg-main); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 10px 4px; text-align: center;
+  cursor: pointer; transition: all 0.2s; user-select: none;
+}
+.water-glass:hover { border-color: var(--primary); transform: translateY(-2px); }
+.water-glass.filled {
+  background: rgba(14,165,233,0.18); border-color: var(--primary);
+  box-shadow: 0 0 12px rgba(14,165,233,0.25);
+}
+.water-glass .wg-icon { font-size: 20px; display: block; }
+.water-glass .wg-ml { font-size: 10px; color: var(--text-muted); font-weight: 700; margin-top: 3px; }
+
+.med-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.info-pill-btn {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--bg-main); border: 1px solid var(--border);
+  color: var(--primary); font-size: 15px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+}
+.info-pill-btn:hover { background: rgba(14,165,233,0.15); border-color: var(--primary); }
 </style>
 </head>
 <body>
@@ -850,7 +893,7 @@ body {
       <div class="patient-mini-avatar">👴</div>
       <div class="patient-mini-info">
         <div class="patient-mini-name">Ramesh Chandra</div>
-        <div class="patient-mini-status">🟢 72% adherence today</div>
+        <div class="patient-mini-status" id="sidebar-adherence">🟢 33% adherence today</div>
       </div>
     </div>
   </div>
@@ -869,6 +912,9 @@ body {
       <div class="page-subtitle" id="page-subtitle-text">Good morning, Ramesh. Here's your health overview for today.</div>
     </div>
     <div class="topbar-actions">
+      <button class="sos-pill" onclick="openSOS()" title="Emergency SOS">🆘 SOS</button>
+      <button class="icon-btn" id="btn-large-text" onclick="toggleLargeText()" title="Toggle Large Elderly Text" style="font-size:13px;font-weight:800">A+</button>
+      <button class="icon-btn" id="btn-voice-toggle" onclick="toggleVoice()" title="Toggle Voice Reminders">🔊</button>
       <button class="icon-btn" title="Notifications" onclick="showPage('notifications')">🔔</button>
       <button class="icon-btn alarm-active" id="alarm-fab-top" onclick="triggerAlarm('morning')" title="Test Alarm">⏰</button>
       <div class="topbar-clock">
@@ -887,7 +933,7 @@ body {
     <div class="page-section active fade-in" id="page-dashboard">
 
       <!-- Alert Banner -->
-      <div class="alert danger" style="margin-bottom:20px">
+      <div class="alert danger" id="dash-overdue-alert" style="margin-bottom:20px">
         <span class="alert-icon">🚨</span>
         <div><strong>Missed Dose Alert!</strong> Amlodipine 5mg (Morning) was due at 8:00 AM. <button class="btn btn-danger btn-xs" style="margin-left:8px" onclick="showPage('today')">View Now →</button></div>
       </div>
@@ -953,28 +999,28 @@ body {
           <div class="card-body">
             <div class="chart-bar-row">
               <div class="chart-bar-label">BP Sys</div>
-              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-red" style="width:72%"></div></div>
-              <div class="chart-bar-val" style="color:var(--danger)">142 mmHg</div>
+              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-red" id="dash-bp-bar" style="width:72%"></div></div>
+              <div class="chart-bar-val" id="dash-bp-val" style="color:var(--danger)">142 mmHg</div>
             </div>
             <div class="chart-bar-row">
               <div class="chart-bar-label">Blood Sugar</div>
-              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-orange" style="width:65%"></div></div>
-              <div class="chart-bar-val" style="color:var(--warning)">130 mg/dL</div>
+              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-orange" id="dash-sugar-bar" style="width:65%"></div></div>
+              <div class="chart-bar-val" id="dash-sugar-val" style="color:var(--warning)">130 mg/dL</div>
             </div>
             <div class="chart-bar-row">
               <div class="chart-bar-label">Heart Rate</div>
-              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-green" style="width:78%"></div></div>
-              <div class="chart-bar-val" style="color:var(--success)">78 bpm</div>
+              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-green" id="dash-hr-bar" style="width:78%"></div></div>
+              <div class="chart-bar-val" id="dash-hr-val" style="color:var(--success)">78 bpm</div>
             </div>
             <div class="chart-bar-row">
               <div class="chart-bar-label">Weight</div>
-              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-blue" style="width:60%"></div></div>
-              <div class="chart-bar-val" style="color:var(--primary)">68 kg</div>
+              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-blue" id="dash-weight-bar" style="width:60%"></div></div>
+              <div class="chart-bar-val" id="dash-weight-val" style="color:var(--primary)">68 kg</div>
             </div>
             <div class="chart-bar-row">
               <div class="chart-bar-label">SpO2</div>
-              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-green" style="width:97%"></div></div>
-              <div class="chart-bar-val" style="color:var(--success)">97%</div>
+              <div class="chart-bar-wrap"><div class="chart-bar-fill fill-green" id="dash-spo2-bar" style="width:97%"></div></div>
+              <div class="chart-bar-val" id="dash-spo2-val" style="color:var(--success)">97%</div>
             </div>
           </div>
         </div>
@@ -1029,6 +1075,19 @@ body {
               <div class="inv-count"><div class="inv-num medium">12</div><div class="inv-label">tablets left</div></div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Hydration Tracker -->
+      <div class="card fade-in">
+        <div class="card-header">
+          <div class="card-title">💧 Daily Water & Hydration Tracker</div>
+          <span class="badge badge-blue" id="water-badge">3 / 8 Glasses (750 ml)</span>
+        </div>
+        <div class="card-body">
+          <div style="font-size:13px;color:var(--text-muted)">Tap a glass each time you drink water with your medicines (Goal: 2,000 ml / day).</div>
+          <div class="water-grid" id="water-grid"></div>
+          <div class="progress-track" style="height:8px"><div class="progress-fill fill-blue" id="water-bar" style="width:37.5%"></div></div>
         </div>
       </div>
 
@@ -1116,7 +1175,10 @@ body {
                 <span class="tag tag-orange">After Food</span>
               </div>
             </div>
-            <button class="dose-btn overdue-st" id="btn-amlodipine-m" onclick="takeDose('amlodipine-m','Amlodipine 5mg')">🚨 Take Now</button>
+            <div class="med-actions">
+              <button class="info-pill-btn" onclick="showMedInfo('amlodipine')" title="Medicine Info">ℹ️</button>
+              <button class="dose-btn overdue-st" id="btn-amlodipine-m" onclick="takeDose('amlodipine-m','Amlodipine 5mg')">🚨 Take Now</button>
+            </div>
           </div>
           <div class="med-row" id="card-metformin-m">
             <div class="pill-circle" style="background:rgba(14,165,233,0.3)">💊</div>
@@ -1128,7 +1190,10 @@ body {
                 <span class="tag tag-orange">After Food Only</span>
               </div>
             </div>
-            <button class="dose-btn take" id="btn-metformin-m" onclick="takeDose('metformin-m','Metformin 500mg')">✓ Mark Taken</button>
+            <div class="med-actions">
+              <button class="info-pill-btn" onclick="showMedInfo('metformin')" title="Medicine Info">ℹ️</button>
+              <button class="dose-btn take" id="btn-metformin-m" onclick="takeDose('metformin-m','Metformin 500mg')">✓ Mark Taken</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1164,7 +1229,10 @@ body {
                 <span class="tag tag-orange">After Food Only</span>
               </div>
             </div>
-            <button class="dose-btn take" id="btn-metformin-a" onclick="takeDose('metformin-a','Metformin 500mg')">✓ Mark Taken</button>
+            <div class="med-actions">
+              <button class="info-pill-btn" onclick="showMedInfo('metformin')" title="Medicine Info">ℹ️</button>
+              <button class="dose-btn take" id="btn-metformin-a" onclick="takeDose('metformin-a','Metformin 500mg')">✓ Mark Taken</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1200,7 +1268,10 @@ body {
                 <span class="tag tag-teal">Best at Night</span>
               </div>
             </div>
-            <button class="dose-btn take" id="btn-atorva-n" onclick="takeDose('atorva-n','Atorvastatin 10mg')">✓ Mark Taken</button>
+            <div class="med-actions">
+              <button class="info-pill-btn" onclick="showMedInfo('atorvastatin')" title="Medicine Info">ℹ️</button>
+              <button class="dose-btn take" id="btn-atorva-n" onclick="takeDose('atorva-n','Atorvastatin 10mg')">✓ Mark Taken</button>
+            </div>
           </div>
           <div class="med-row" id="card-amlodipine-n">
             <div class="pill-circle" style="background:rgba(239,68,68,0.3)">💊</div>
@@ -1212,7 +1283,10 @@ body {
                 <span class="tag tag-orange">After Food</span>
               </div>
             </div>
-            <button class="dose-btn take" id="btn-amlodipine-n" onclick="takeDose('amlodipine-n','Amlodipine 5mg')">✓ Mark Taken</button>
+            <div class="med-actions">
+              <button class="info-pill-btn" onclick="showMedInfo('amlodipine')" title="Medicine Info">ℹ️</button>
+              <button class="dose-btn take" id="btn-amlodipine-n" onclick="takeDose('amlodipine-n','Amlodipine 5mg')">✓ Mark Taken</button>
+            </div>
           </div>
           <div class="med-row taken" id="card-aspirin-n">
             <div class="pill-circle" style="background:rgba(34,197,94,0.3)">💊</div>
@@ -1224,7 +1298,10 @@ body {
                 <span class="badge badge-green" style="font-size:10px">✅ Taken at 8:50 PM</span>
               </div>
             </div>
-            <button class="dose-btn taken-st" id="btn-aspirin-n">✅ Taken</button>
+            <div class="med-actions">
+              <button class="info-pill-btn" onclick="showMedInfo('aspirin')" title="Medicine Info">ℹ️</button>
+              <button class="dose-btn taken-st" id="btn-aspirin-n" onclick="takeDose('aspirin-n','Aspirin 75mg (Ecosprin)')">✅ Taken</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1305,35 +1382,35 @@ body {
       <div class="vitals-grid" style="margin-bottom:20px">
         <div class="vital-card">
           <div class="vital-icon">🩺</div>
-          <div class="vital-val">142</div>
-          <div class="vital-unit">/ 88 mmHg</div>
+          <div class="vital-val" id="vc-bp-sys">142</div>
+          <div class="vital-unit" id="vc-bp-dia">/ 88 mmHg</div>
           <div class="vital-label">Blood Pressure</div>
-          <div class="vital-status high">⬆ Above target (130/80)</div>
+          <div class="vital-status high" id="vc-bp-st">⬆ Above target (130/80)</div>
         </div>
         <div class="vital-card">
           <div class="vital-icon">🩸</div>
-          <div class="vital-val">130</div>
+          <div class="vital-val" id="vc-sugar">130</div>
           <div class="vital-unit">mg/dL (Fasting)</div>
           <div class="vital-label">Blood Sugar</div>
-          <div class="vital-status high">⬆ Slightly high (target &lt;126)</div>
+          <div class="vital-status high" id="vc-sugar-st">⬆ Slightly high (target &lt;126)</div>
         </div>
         <div class="vital-card">
           <div class="vital-icon">❤️</div>
-          <div class="vital-val">78</div>
+          <div class="vital-val" id="vc-hr">78</div>
           <div class="vital-unit">bpm</div>
           <div class="vital-label">Heart Rate</div>
           <div class="vital-status normal">✓ Normal (60–100)</div>
         </div>
         <div class="vital-card">
           <div class="vital-icon">⚖️</div>
-          <div class="vital-val">68</div>
+          <div class="vital-val" id="vc-weight">68</div>
           <div class="vital-unit">kg</div>
           <div class="vital-label">Body Weight</div>
           <div class="vital-status normal">✓ BMI 24.8 — Healthy</div>
         </div>
         <div class="vital-card">
           <div class="vital-icon">🫁</div>
-          <div class="vital-val">97</div>
+          <div class="vital-val" id="vc-spo2">97</div>
           <div class="vital-unit">%</div>
           <div class="vital-label">Blood Oxygen (SpO2)</div>
           <div class="vital-status normal">✓ Normal (≥95%)</div>
@@ -1437,9 +1514,23 @@ body {
       <div class="card">
         <div class="card-header">
           <div class="card-title">📅 Upcoming Appointments</div>
-          <button class="btn btn-primary btn-sm" onclick="addAppt()">+ Add Appointment</button>
+          <button class="btn btn-primary btn-sm" onclick="toggleApptForm()">+ Add Appointment</button>
         </div>
-        <div class="card-body p0">
+        <div class="card-body" id="appt-form-wrap" style="display:none;background:var(--bg-card2);border-bottom:1px solid var(--border)">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Doctor / Lab Name *</label><input class="form-input" id="ap-doc" placeholder="e.g. Dr. Kavita Rao — Physician"></div>
+            <div class="form-group"><label class="form-label">Hospital & Purpose</label><input class="form-input" id="ap-spec" placeholder="e.g. Monthly checkup · Apollo"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="ap-date"></div>
+            <div class="form-group"><label class="form-label">Time</label><input class="form-input" type="time" id="ap-time" value="10:30"></div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-primary btn-sm" onclick="saveAppt()">💾 Save Appointment</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleApptForm()">Cancel</button>
+          </div>
+        </div>
+        <div class="card-body p0" id="appt-list">
           <div class="appt-row">
             <div class="appt-date"><div class="appt-day">25</div><div class="appt-month">Nov</div></div>
             <div class="appt-info">
@@ -1802,11 +1893,16 @@ body {
 const DB = {
   takenDoses: new Set(['aspirin-n']),
   eatenMeals: new Set(),
+  waterGlasses: 3,
+  largeText: false,
+  voiceMuted: false,
+  vitals: { bpSys: 142, bpDia: 88, sugar: 130, hr: 78, weight: 68, spo2: 97 },
+  appointments: [],
   currentRole: 'patient',
   currentPage: 'dashboard',
   totalDoses: 6,
   get taken() { return this.takenDoses.size; },
-  missed: 1,
+  get missed() { return this.takenDoses.has('amlodipine-m') ? 0 : 1; },
   get pending() { return Math.max(0, this.totalDoses - this.taken - this.missed); },
   get adherencePct() { return Math.round((this.taken / this.totalDoses) * 100); }
 };
@@ -1816,6 +1912,11 @@ try {
   const saved = JSON.parse(localStorage.getItem('medimate-state') || '{}');
   if (saved.taken) saved.taken.forEach(id => DB.takenDoses.add(id));
   if (saved.meals) saved.meals.forEach(m => DB.eatenMeals.add(m));
+  if (typeof saved.water === 'number') DB.waterGlasses = saved.water;
+  if (typeof saved.largeText === 'boolean') DB.largeText = saved.largeText;
+  if (typeof saved.voiceMuted === 'boolean') DB.voiceMuted = saved.voiceMuted;
+  if (saved.vitals) Object.assign(DB.vitals, saved.vitals);
+  if (Array.isArray(saved.appointments)) DB.appointments = saved.appointments;
 } catch(e) {}
 
 function saveState() {
@@ -1823,6 +1924,11 @@ function saveState() {
     localStorage.setItem('medimate-state', JSON.stringify({
       taken: [...DB.takenDoses],
       meals: [...DB.eatenMeals],
+      water: DB.waterGlasses,
+      largeText: DB.largeText,
+      voiceMuted: DB.voiceMuted,
+      vitals: DB.vitals,
+      appointments: DB.appointments,
       date: new Date().toDateString()
     }));
   } catch(e) {}
@@ -1926,7 +2032,7 @@ function takeDose(id, name) {
   const card = document.getElementById(`card-${id}`);
   if (card) { card.classList.remove('overdue'); card.classList.add('taken'); }
   const btn = document.getElementById(`btn-${id}`);
-  if (btn) { btn.className = 'dose-btn taken-st'; btn.textContent = '✅ Taken'; btn.disabled = true; }
+  if (btn) { btn.className = 'dose-btn taken-st'; btn.textContent = '✅ Taken'; btn.disabled = false; }
 
   // Update IoT
   const iotMap = { 'amlodipine-m':'A', 'metformin-m':'B', 'metformin-a':'B', 'atorva-n':'C', 'amlodipine-n':'A', 'aspirin-n':'D' };
@@ -1977,7 +2083,13 @@ function updateStats() {
     if (el) el.textContent = [DB.totalDoses, taken, pending, missed][i];
   });
   const badge = document.getElementById('badge-missed');
-  if (badge) badge.textContent = missed;
+  if (badge) { badge.textContent = missed; badge.style.display = missed > 0 ? '' : 'none'; }
+  const sa = document.getElementById('sidebar-adherence');
+  if (sa) sa.textContent = `🟢 ${pct}% adherence today`;
+  ['dash-overdue-alert', 'overdue-alert'].forEach(aid => {
+    const a = document.getElementById(aid);
+    if (a) a.style.display = missed > 0 ? 'flex' : 'none';
+  });
 }
 
 // ===== IOT =====
@@ -2062,11 +2174,139 @@ function playChime() {
 
 // ===== TTS =====
 function speakText(text) {
-  if (!window.speechSynthesis) return;
+  if (DB.voiceMuted || !window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'en-IN'; u.rate = 0.88; u.pitch = 1.0; u.volume = 1.0;
   speechSynthesis.speak(u);
+}
+
+// ===== ACCESSIBILITY & VOICE TOGGLES =====
+function toggleLargeText() {
+  DB.largeText = !DB.largeText;
+  document.body.classList.toggle('large-text', DB.largeText);
+  const btn = document.getElementById('btn-large-text');
+  if (btn) btn.style.borderColor = DB.largeText ? 'var(--primary)' : '';
+  saveState();
+  showToast(DB.largeText ? '🔎 Large Elderly Text Mode ON' : '🔎 Standard Text Size restored', 'info');
+}
+
+function toggleVoice() {
+  DB.voiceMuted = !DB.voiceMuted;
+  if (DB.voiceMuted && window.speechSynthesis) speechSynthesis.cancel();
+  const btn = document.getElementById('btn-voice-toggle');
+  if (btn) btn.textContent = DB.voiceMuted ? '🔇' : '🔊';
+  saveState();
+  showToast(DB.voiceMuted ? '🔇 Voice reminders muted' : '🔊 Voice reminders enabled', 'info');
+}
+
+// ===== SOS EMERGENCY =====
+function openSOS() {
+  document.getElementById('modal-icon').textContent = '🆘';
+  document.getElementById('modal-title').textContent = 'Emergency SOS & Medical ID';
+  document.getElementById('modal-subtitle').textContent = 'Patient: Ramesh Chandra, 72 · Blood Group: O+';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="alert danger" style="margin-bottom:12px">
+      <span class="alert-icon">🩸</span>
+      <div><strong>Allergies:</strong> Penicillin · <strong>Conditions:</strong> Hypertension, Type-2 Diabetes</div>
+    </div>
+    <div style="background:var(--bg-card2);border:1px solid var(--border-light);border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px">
+      <div><strong>Emergency Caregiver:</strong> Dr. Suresh Patel (+91 98765 43210)</div>
+      <div style="margin-top:4px;color:var(--text-muted)">Location: Hyderabad, Telangana · ID: MM-2024-001</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <a href="tel:+919876543210" class="btn btn-primary btn-full" style="text-decoration:none">📞 Call Caregiver</a>
+      <a href="tel:108" class="btn btn-danger btn-full" style="text-decoration:none">🚑 Call 108</a>
+    </div>
+    <button class="btn btn-danger btn-full" style="margin-top:10px" onclick="triggerSOSAlert()">🚨 Trigger Loud SOS Alert + SMS</button>`;
+  document.getElementById('modal-confirm').style.display = 'none';
+  document.getElementById('modal-snooze').textContent = '✖ Close';
+  document.getElementById('modal-snooze').onclick = closeModal;
+  document.getElementById('alarm-overlay').classList.add('open');
+}
+
+function triggerSOSAlert() {
+  playChime();
+  showToast('🚨 SOS Alert dispatched to Caregiver (+91 98765 43210) with live location!', 'error');
+  speakText('Emergency S O S activated! Alerting caregiver Doctor Suresh Patel now. Stay calm, help is on the way.');
+}
+
+// ===== HYDRATION TRACKER =====
+function renderWater() {
+  const grid = document.getElementById('water-grid');
+  if (!grid) return;
+  grid.innerHTML = Array.from({ length: 8 }, (_, i) => {
+    const filled = i < DB.waterGlasses;
+    return `<div class="water-glass ${filled ? 'filled' : ''}" onclick="setWater(${i + 1})">
+      <span class="wg-icon">${filled ? '💧' : '🥛'}</span>
+      <span class="wg-ml">${(i + 1) * 250}ml</span>
+    </div>`;
+  }).join('');
+  const ml = DB.waterGlasses * 250;
+  const pct = (DB.waterGlasses / 8) * 100;
+  const wb = document.getElementById('water-badge');
+  const wbar = document.getElementById('water-bar');
+  if (wb) wb.textContent = `${DB.waterGlasses} / 8 Glasses (${ml} ml)`;
+  if (wbar) wbar.style.width = `${pct}%`;
+}
+
+function setWater(count) {
+  DB.waterGlasses = DB.waterGlasses === count ? count - 1 : count;
+  renderWater();
+  saveState();
+  showToast(`💧 Hydration updated: ${DB.waterGlasses} / 8 glasses (${DB.waterGlasses * 250} ml)`, 'info');
+  if (DB.waterGlasses === 8) speakText('Great job! You have completed your daily water goal of two liters.');
+}
+
+// ===== MEDICINE INFORMATION GUIDE =====
+const medGuide = {
+  amlodipine: {
+    title: 'Amlodipine 5mg',
+    pill: '🔴 Round, Red Tablet · 1 Tablet twice daily',
+    treats: 'High Blood Pressure (Hypertension)',
+    meal: 'Take after Breakfast (8:00 AM) and after Dinner (9:00 PM) with a full glass of water.',
+    warn: 'Avoid grapefruit juice. Stand up slowly to prevent dizziness.'
+  },
+  metformin: {
+    title: 'Metformin 500mg',
+    pill: '🔵 Oval, Blue Tablet · 1 Tablet twice daily',
+    treats: 'Type-2 Diabetes (Blood Sugar Control)',
+    meal: 'MUST take immediately AFTER Breakfast and Lunch to prevent stomach upset.',
+    warn: 'Never take on an empty stomach. Report unusual fatigue or nausea to your caregiver.'
+  },
+  atorvastatin: {
+    title: 'Atorvastatin 10mg',
+    pill: '🟣 Round, Purple Tablet · 1 Tablet at Night',
+    treats: 'Cholesterol & Heart Protection',
+    meal: 'Best taken once daily at Night (9:00 PM) after dinner.',
+    warn: 'Avoid grapefruit and notify your doctor if you experience unexplained muscle pain.'
+  },
+  aspirin: {
+    title: 'Aspirin 75mg (Ecosprin)',
+    pill: '🟢 Round, White Tablet · 1 Tablet at Night',
+    treats: 'Heart Attack & Clot Prevention',
+    meal: 'Take after Dinner with water so it is gentle on the stomach.',
+    warn: 'Do not double-dose. Contact caregiver if you notice unusual bruising.'
+  }
+};
+
+function showMedInfo(key) {
+  const m = medGuide[key];
+  if (!m) return;
+  document.getElementById('modal-icon').textContent = '📖';
+  document.getElementById('modal-title').textContent = m.title;
+  document.getElementById('modal-subtitle').textContent = m.pill;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="background:var(--bg-card2);border:1px solid var(--border-light);border-radius:12px;padding:14px;margin-bottom:10px;font-size:13px">
+      <div><strong>Used For:</strong> ${m.treats}</div>
+      <div style="margin-top:8px"><strong>How to Take:</strong> ${m.meal}</div>
+    </div>
+    <div class="alert warn" style="margin-bottom:12px"><span class="alert-icon">⚠️</span><div><strong>Safety Note:</strong> ${m.warn}</div></div>
+    <button class="btn btn-primary btn-full" onclick="speakText('${m.title}. Used for ${m.treats}. ${m.meal} Safety note: ${m.warn}')">🔊 Read Instructions Aloud</button>`;
+  document.getElementById('modal-confirm').style.display = 'none';
+  document.getElementById('modal-snooze').textContent = '✖ Close';
+  document.getElementById('modal-snooze').onclick = closeModal;
+  document.getElementById('alarm-overlay').classList.add('open');
 }
 
 // ===== TOAST =====
@@ -2103,28 +2343,117 @@ function addPrescript() {
 }
 
 // ===== VITALS =====
+function renderVitals() {
+  const v = DB.vitals;
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set('vc-bp-sys', v.bpSys);
+  set('vc-bp-dia', `/ ${v.bpDia} mmHg`);
+  set('vc-sugar', v.sugar);
+  set('vc-hr', v.hr);
+  set('vc-weight', v.weight);
+  set('vc-spo2', v.spo2);
+  const bpSt = document.getElementById('vc-bp-st');
+  if (bpSt) {
+    const highBp = v.bpSys > 130 || v.bpDia > 85;
+    bpSt.className = `vital-status ${highBp ? 'high' : 'normal'}`;
+    bpSt.textContent = highBp ? '⬆ Above target (130/80)' : '✓ Normal range';
+  }
+  const suSt = document.getElementById('vc-sugar-st');
+  if (suSt) {
+    const highSu = v.sugar > 126;
+    suSt.className = `vital-status ${highSu ? 'high' : 'normal'}`;
+    suSt.textContent = highSu ? '⬆ Slightly high (target <126)' : '✓ Normal fasting range';
+  }
+  set('dash-bp-val', `${v.bpSys} mmHg`);
+  set('dash-sugar-val', `${v.sugar} mg/dL`);
+  set('dash-hr-val', `${v.hr} bpm`);
+  set('dash-weight-val', `${v.weight} kg`);
+  set('dash-spo2-val', `${v.spo2}%`);
+  const bar = (id, pct) => { const el = document.getElementById(id); if (el) el.style.width = `${Math.min(100, Math.max(10, pct))}%`; };
+  bar('dash-bp-bar', (v.bpSys / 200) * 100);
+  bar('dash-sugar-bar', (v.sugar / 200) * 100);
+  bar('dash-hr-bar', (v.hr / 120) * 100);
+  bar('dash-weight-bar', (v.weight / 110) * 100);
+  bar('dash-spo2-bar', v.spo2);
+}
+
 function logVitals() {
-  const sys = document.getElementById('v-bp-sys').value;
-  const dia = document.getElementById('v-bp-dia').value;
-  const sugar = document.getElementById('v-sugar').value;
-  if (!sys && !sugar) { showToast('⚠️ Enter at least one vital reading', 'warning'); return; }
-  showToast(`✅ Vitals logged: BP ${sys||'—'}/${dia||'—'} · Sugar ${sugar||'—'} mg/dL`, 'success');
-  speakText(`Vitals logged successfully. Blood pressure ${sys} over ${dia}, blood sugar ${sugar} milligrams per deciliter.`);
+  const sys = Number(document.getElementById('v-bp-sys').value);
+  const dia = Number(document.getElementById('v-bp-dia').value);
+  const sugar = Number(document.getElementById('v-sugar').value);
+  const hr = Number(document.getElementById('v-hr').value);
+  const weight = Number(document.getElementById('v-weight').value);
+  const spo2 = Number(document.getElementById('v-spo2').value);
+  if (!sys && !sugar && !hr && !weight && !spo2) { showToast('⚠️ Enter at least one vital reading', 'warning'); return; }
+  if (sys) DB.vitals.bpSys = sys;
+  if (dia) DB.vitals.bpDia = dia;
+  if (sugar) DB.vitals.sugar = sugar;
+  if (hr) DB.vitals.hr = hr;
+  if (weight) DB.vitals.weight = weight;
+  if (spo2) DB.vitals.spo2 = spo2;
+  renderVitals();
+  saveState();
+  showToast(`✅ Vitals updated: BP ${DB.vitals.bpSys}/${DB.vitals.bpDia} · Sugar ${DB.vitals.sugar} mg/dL`, 'success');
+  speakText(`Vitals logged successfully. Blood pressure ${DB.vitals.bpSys} over ${DB.vitals.bpDia}, blood sugar ${DB.vitals.sugar} milligrams per deciliter.`);
 }
 
 // ===== APPOINTMENTS =====
-function addAppt() {
-  showToast('📅 Use the form below to add a new appointment', 'info');
+function toggleApptForm() {
+  const f = document.getElementById('appt-form-wrap');
+  if (f) f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+function appendApptRow(a) {
+  const list = document.getElementById('appt-list');
+  if (!list) return;
+  const row = document.createElement('div');
+  row.className = 'appt-row';
+  row.innerHTML = `
+    <div class="appt-date"><div class="appt-day">${a.day}</div><div class="appt-month">${a.month}</div></div>
+    <div class="appt-info">
+      <div class="appt-name">${a.doc}</div>
+      <div class="appt-spec">${a.spec}</div>
+      <div class="appt-time">⏰ ${a.time}</div>
+    </div>
+    <span class="badge badge-green">Scheduled</span>`;
+  list.prepend(row);
+}
+
+function saveAppt() {
+  const doc = document.getElementById('ap-doc').value.trim();
+  if (!doc) { showToast('⚠️ Enter doctor or lab name', 'warning'); return; }
+  const spec = document.getElementById('ap-spec').value.trim() || 'General Checkup';
+  const dateStr = document.getElementById('ap-date').value;
+  const timeVal = document.getElementById('ap-time').value || '10:30';
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dt = dateStr ? new Date(dateStr + 'T00:00:00') : new Date(Date.now() + 86400000 * 5);
+  const [hh, mm] = timeVal.split(':').map(Number);
+  const formattedTime = `${(hh % 12) || 12}:${String(mm || 0).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'}`;
+  const appt = { doc, spec, day: String(dt.getDate()).padStart(2, '0'), month: months[dt.getMonth()], time: formattedTime };
+  DB.appointments.push(appt);
+  appendApptRow(appt);
+  saveState();
+  document.getElementById('ap-doc').value = '';
+  document.getElementById('ap-spec').value = '';
+  toggleApptForm();
+  showToast(`📅 Appointment with ${doc} saved!`, 'success');
 }
 
 // ===== INIT =====
 window.addEventListener('load', () => {
+  if (DB.largeText) document.body.classList.add('large-text');
+  const vt = document.getElementById('btn-voice-toggle');
+  if (vt) vt.textContent = DB.voiceMuted ? '🔇' : '🔊';
+  renderWater();
+  renderVitals();
+  DB.appointments.forEach(appendApptRow);
   updateStats();
-  // Restore taken state from localStorage
+
+  // Restore taken state from localStorage (keep clickable for double-dose lock)
   DB.takenDoses.forEach(id => {
     const btn = document.getElementById('btn-' + id);
     const card = document.getElementById('card-' + id);
-    if (btn) { btn.className = 'dose-btn taken-st'; btn.textContent = '✅ Taken'; btn.disabled = true; }
+    if (btn) { btn.className = 'dose-btn taken-st'; btn.textContent = '✅ Taken'; btn.disabled = false; }
     if (card) { card.classList.remove('overdue'); card.classList.add('taken'); }
   });
   DB.eatenMeals.forEach(period => {
@@ -2132,8 +2461,8 @@ window.addEventListener('load', () => {
     if (btn) { btn.className = 'meal-btn eaten'; btn.innerHTML = '✅ Meal Eaten & Confirmed!'; btn.disabled = true; }
   });
 
-  setTimeout(() => showToast('👋 Welcome to MediMate! You have 1 missed dose today.', 'warning'), 800);
-  setTimeout(() => speakText('Welcome to MediMate. Good morning, Ramesh. You have one missed dose and three upcoming doses today. Please take your morning medicines now.'), 1500);
+  setTimeout(() => showToast(DB.missed > 0 ? '👋 Welcome to MediMate! You have 1 missed dose today.' : '👋 Welcome to MediMate! All morning doses are up to date.', DB.missed > 0 ? 'warning' : 'success'), 800);
+  setTimeout(() => speakText(DB.missed > 0 ? 'Welcome to MediMate. Good morning, Ramesh. You have one missed dose and upcoming doses today.' : 'Welcome to MediMate. Good morning, Ramesh. All your morning medicines are confirmed.'), 1500);
 });
 </script>
 </body>
