@@ -1,22 +1,29 @@
-# CareSync (MediMate) — Prototype Publishing & Demo Guide
+# MediMate (CareSync) — Prototype Publishing & Demo Guide
 
-**Project:** CareSync / MediMate (ARISE Venture)  
+**Live Public URL:** **[https://singular-squirrel-620649.netlify.app](https://singular-squirrel-620649.netlify.app)**  
+**GitHub Repository:** **[https://github.com/vinaycharan1012/veridoc-ai/tree/main/health-prototype](https://github.com/vinaycharan1012/veridoc-ai/tree/main/health-prototype)**  
+**Project:** MediMate (ARISE Venture)  
 **Institution:** Sreenidhi Institute of Science and Technology (SNIST)  
 **Track:** Wadhwani Foundation Venture Viability Program  
 **Team Members:** M. Pravalika, G. Uma Dharani, U. Vinay Charan (BTech 2nd Year)  
 
 ---
 
-## 1. How to Publish Online in 10 Seconds (Free Public Web Link)
+## 1. Live URL & Automatic Day-by-Day GitHub Updates
 
-To get a live public link (like `https://caresync-snist.netlify.app`) that anyone can open on their mobile phone or laptop:
+Your live app is published at **[https://singular-squirrel-620649.netlify.app](https://singular-squirrel-620649.netlify.app)**.
 
-### Method A: Netlify Drop (Zero-Code, Instant)
+To make daily edits update your live link automatically:
+1. Open **[Netlify Dashboard](https://app.netlify.com)** → select your **singular-squirrel-620649** site.
+2. Go to **Project configuration → Build & deploy → Continuous deployment → Link repository**.
+3. Choose **GitHub** and select **`vinaycharan1012/veridoc-ai`** (Netlify will automatically pick up `netlify.toml` with `publish = "health-prototype"`).
+4. From now on, whenever you edit `health-prototype/index.html`, double-click `PUSH_MEDIMATE_UPDATE.bat` to push to GitHub and auto-redeploy!
+
+### Method A: Netlify Drop (Manual Re-upload)
 1. Open your browser and go to: **[https://app.netlify.com/drop](https://app.netlify.com/drop)**
 2. Open Windows Explorer to: `c:\Users\vinay\Carsss`
 3. Drag and drop the **`health-prototype`** folder directly onto the upload box in Netlify.
-4. Netlify will instantly provide a live, shareable public HTTPS web address.
-5. You can copy that link and send it to your professors, evaluators, or teammates via WhatsApp/Email!
+4. Copy the live HTTPS web address to share via WhatsApp/Email.
 
 ### Method B: Share via ZIP Package
 * A complete, standalone package has been created:  

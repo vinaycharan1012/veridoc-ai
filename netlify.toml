@@ -1,0 +1,4 @@
+# Netlify configuration for MediMate (ARISE • SNIST)
+# Automatically publishes the health-prototype folder on every GitHub push.
+[build]
+  publish = "health-prototype"
