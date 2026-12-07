@@ -1,7 +1,7 @@
 # MediMate (CareSync) — Prototype Publishing & Demo Guide
 
 **Live Public URL:** **[https://singular-squirrel-620649.netlify.app](https://singular-squirrel-620649.netlify.app)**  
-**GitHub Repository:** **[https://github.com/vinaycharan1012/veridoc-ai/tree/main/health-prototype](https://github.com/vinaycharan1012/veridoc-ai/tree/main/health-prototype)**  
+**GitHub Repository:** **[https://github.com/vinaycharan1012/health-project](https://github.com/vinaycharan1012/health-project)**  
 **Project:** MediMate (ARISE Venture)  
 **Institution:** Sreenidhi Institute of Science and Technology (SNIST)  
 **Track:** Wadhwani Foundation Venture Viability Program  
@@ -11,13 +11,12 @@
 
 ## 1. Live URL & Automatic Day-by-Day GitHub Updates
 
-Your live app is published at **[https://singular-squirrel-620649.netlify.app](https://singular-squirrel-620649.netlify.app)**.
+Your live app is published at **[https://singular-squirrel-620649.netlify.app](https://singular-squirrel-620649.netlify.app)** and connected to **[https://github.com/vinaycharan1012/health-project](https://github.com/vinaycharan1012/health-project)**.
 
 To make daily edits update your live link automatically:
-1. Open **[Netlify Dashboard](https://app.netlify.com)** → select your **singular-squirrel-620649** site.
-2. Go to **Project configuration → Build & deploy → Continuous deployment → Link repository**.
-3. Choose **GitHub** and select **`vinaycharan1012/veridoc-ai`** (Netlify will automatically pick up `netlify.toml` with `publish = "health-prototype"`).
-4. From now on, whenever you edit `health-prototype/index.html`, double-click `PUSH_MEDIMATE_UPDATE.bat` to push to GitHub and auto-redeploy!
+1. Click **Install** on **Install the Netlify GitHub App** in your Netlify project dashboard so GitHub pushes trigger automatic builds.
+2. Edit `c:\Users\vinay\Carsss\health-prototype\index.html` anytime.
+3. Double-click `PUSH_MEDIMATE_UPDATE.bat` to push your changes directly to `vinaycharan1012/health-project` and auto-redeploy **https://singular-squirrel-620649.netlify.app**!
 
 ### Method A: Netlify Drop (Manual Re-upload)
 1. Open your browser and go to: **[https://app.netlify.com/drop](https://app.netlify.com/drop)**

@@ -1,14 +1,40 @@
 @echo off
-cd /d "%~dp0"
+setlocal
+set "SRC_DIR=%~dp0health-prototype"
+set "SYNC_DIR=%TEMP%\medimate-health-project-sync"
+
 echo =======================================================================
-echo   Updating MediMate on GitHub (origin main)...
+echo   Updating MediMate on GitHub (vinaycharan1012/health-project)...
 echo   Live URL: https://singular-squirrel-620649.netlify.app
 echo =======================================================================
 echo.
-git add health-prototype MediMate_Prototype netlify.toml DEMO_AND_PUBLISH_GUIDE.md PUSH_MEDIMATE_UPDATE.bat
-git commit -m "Update MediMate prototype (%DATE% %TIME%)"
-git push origin main
+
+if exist "%SYNC_DIR%" rmdir /s /q "%SYNC_DIR%"
+git clone --depth 1 https://github.com/vinaycharan1012/health-project.git "%SYNC_DIR%"
+if errorlevel 1 (
+  echo Failed to clone https://github.com/vinaycharan1012/health-project.git
+  pause
+  exit /b 1
+)
+
+copy /Y "%SRC_DIR%\index.html" "%SYNC_DIR%\index.html" >nul
+if exist "%SRC_DIR%\README.md" copy /Y "%SRC_DIR%\README.md" "%SYNC_DIR%\README.md" >nul
+
+pushd "%SYNC_DIR%"
+git add index.html README.md
+git diff --cached --quiet
+if errorlevel 1 (
+  git commit -m "Update MediMate prototype (%DATE% %TIME%)"
+  git push origin main
+  echo.
+  echo Updated GitHub! Netlify will auto-deploy in ~20 seconds:
+  echo   https://singular-squirrel-620649.netlify.app
+) else (
+  echo.
+  echo No new changes detected in index.html or README.md.
+)
+popd
+
+rmdir /s /q "%SYNC_DIR%"
 echo.
-echo Done! If Netlify is linked to GitHub, your live site updates in ~30 seconds:
-echo   https://singular-squirrel-620649.netlify.app
 pause

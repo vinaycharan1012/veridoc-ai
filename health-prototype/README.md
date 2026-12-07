@@ -11,7 +11,7 @@ An elderly-friendly smart medication reminder, double-dose safety lock, meal-lin
 | Resource | Link |
 | :--- | :--- |
 | **Live App (Web & Mobile)** | **[https://singular-squirrel-620649.netlify.app](https://singular-squirrel-620649.netlify.app)** |
-| **GitHub Source Folder** | **[health-prototype/](https://github.com/vinaycharan1012/veridoc-ai/tree/main/health-prototype)** |
+| **GitHub Repository** | **[https://github.com/vinaycharan1012/health-project](https://github.com/vinaycharan1012/health-project)** |
 
 ---
 
@@ -27,6 +27,6 @@ An elderly-friendly smart medication reminder, double-dose safety lock, meal-lin
 
 ## Daily Update Workflow
 
-1. Edit [index.html](index.html) locally.
-2. Double-click `PUSH_MEDIMATE_UPDATE.bat` in the project root (or run `git add health-prototype netlify.toml && git commit -m "Update MediMate" && git push origin main`).
-3. Once your Netlify site (`singular-squirrel-620649`) is linked to this GitHub repository (`vinaycharan1012/veridoc-ai`), every `git push` automatically updates **https://singular-squirrel-620649.netlify.app**.
+1. Edit `index.html` locally in `c:\Users\vinay\Carsss\health-prototype\`.
+2. Double-click `PUSH_MEDIMATE_UPDATE.bat` in `c:\Users\vinay\Carsss\`.
+3. Every push to `https://github.com/vinaycharan1012/health-project` automatically updates **https://singular-squirrel-620649.netlify.app**.
