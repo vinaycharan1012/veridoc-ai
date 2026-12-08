@@ -20,9 +20,13 @@ if errorlevel 1 (
 copy /Y "%SRC_DIR%\index.html" "%SYNC_DIR%\index.html" >nul
 if exist "%SRC_DIR%\README.md" copy /Y "%SRC_DIR%\README.md" "%SYNC_DIR%\README.md" >nul
 if exist "%SRC_DIR%\_redirects" copy /Y "%SRC_DIR%\_redirects" "%SYNC_DIR%\_redirects" >nul
+if exist "%SRC_DIR%\netlify\functions\otp.mjs" (
+  if not exist "%SYNC_DIR%\netlify\functions" mkdir "%SYNC_DIR%\netlify\functions"
+  copy /Y "%SRC_DIR%\netlify\functions\otp.mjs" "%SYNC_DIR%\netlify\functions\otp.mjs" >nul
+)
 
 pushd "%SYNC_DIR%"
-git add index.html README.md _redirects
+git add index.html README.md _redirects netlify
 git diff --cached --quiet
 if errorlevel 1 (
   git commit -m "Update MediMate prototype (%DATE% %TIME%)"
