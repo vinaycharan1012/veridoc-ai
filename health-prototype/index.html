@@ -976,9 +976,157 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
   .meal-btn { min-height: 46px; }
   .modal { max-height: 90vh; overflow-y: auto; }
 }
+
+/* ============================================================
+   LOGIN / SIGNUP / OTP VERIFICATION GATE
+   ============================================================ */
+.auth-gate {
+  position: fixed; inset: 0; z-index: 2000;
+  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 50%, #ffffff 100%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; overflow-y: auto;
+}
+.auth-gate.hidden { display: none; }
+.auth-card {
+  width: 100%; max-width: 520px; background: #ffffff;
+  border: 1.5px solid var(--border); border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(2,132,199,0.18);
+  overflow: hidden; margin: auto; animation: popIn 0.3s ease;
+}
+.auth-head {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white; padding: 22px 24px; text-align: center;
+}
+.auth-head h2 { font-size: 22px; font-weight: 900; margin-top: 6px; }
+.auth-head p { font-size: 12px; opacity: 0.92; margin-top: 4px; }
+.auth-body { padding: 22px 24px; }
+.auth-tabs {
+  display: flex; background: var(--bg-card2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 16px;
+}
+.auth-tab {
+  flex: 1; padding: 9px; border: none; border-radius: 9px;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  background: transparent; color: var(--text-muted); transition: all 0.2s;
+}
+.auth-tab.active {
+  background: #ffffff; color: var(--primary-dark);
+  box-shadow: 0 2px 8px rgba(2,132,199,0.14);
+}
+.otp-box {
+  background: #f0f9ff; border: 1.5px dashed var(--primary);
+  border-radius: 12px; padding: 14px; margin-bottom: 14px;
+}
+.otp-code-preview {
+  background: #ffffff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+  font-size: 13px; color: var(--text-main);
+}
+.otp-digits {
+  font-size: 20px; font-weight: 900; letter-spacing: 3px;
+  text-align: center; color: var(--primary-dark);
+}
 </style>
 </head>
 <body>
+
+<!-- ============================================================
+     LOGIN / SIGN UP / SIGN IN GATE (BEFORE ENTERING APP)
+     ============================================================ -->
+<div class="auth-gate" id="auth-gate">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div style="font-size:38px">💊</div>
+      <h2>Welcome to MediMate</h2>
+      <p>Official Smart Medication &amp; Nutrition Companion · ARISE · SNIST</p>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="atab-signup" onclick="setAuthMode('signup')">📝 Sign Up (New User)</button>
+        <button class="auth-tab" id="atab-signin" onclick="setAuthMode('signin')">🔐 Sign In (OTP)</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input class="form-input" id="auth-name" placeholder="e.g. Ramesh Chandra">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role *</label>
+          <select class="form-select" id="auth-role">
+            <option value="patient">👴 Patient</option>
+            <option value="caregiver">👨‍⚕️ Caregiver / Family</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input class="form-input" type="email" id="auth-email" placeholder="name@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mobile Number *</label>
+          <input class="form-input" type="tel" id="auth-mobile" placeholder="+91 98765 43210">
+        </div>
+      </div>
+
+      <div id="signup-extra-fields">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Age</label>
+            <input class="form-input" type="number" id="auth-age" value="68" min="1" max="120">
+          </div>
+          <div class="form-group">
+            <label class="form-label">City</label>
+            <input class="form-input" id="auth-city" placeholder="e.g. Hyderabad">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Health Conditions (tap to select)</label>
+          <div class="chip-row" id="auth-cond-chips">
+            <div class="chip c-red active" onclick="this.classList.toggle('active')">❤️ Hypertension</div>
+            <div class="chip c-blue active" onclick="this.classList.toggle('active')">🍬 Diabetes (T2)</div>
+            <div class="chip c-purple" onclick="this.classList.toggle('active')">💙 Cardiac Care</div>
+            <div class="chip c-orange" onclick="this.classList.toggle('active')">🦴 Arthritis</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Diet Preference</label>
+            <select class="form-select" id="auth-diet">
+              <option>Low Salt · Vegetarian</option>
+              <option>Diabetic-Friendly · Vegetarian</option>
+              <option>Low Salt · Non-Veg</option>
+              <option>Balanced Home Food</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Caregiver Alert Mobile</label>
+            <input class="form-input" id="auth-cg-phone" placeholder="+91 87654 32100">
+          </div>
+        </div>
+      </div>
+
+      <div id="otp-section" style="display:none" class="otp-box">
+        <div class="otp-code-preview" id="otp-sms-preview"></div>
+        <div class="form-group" style="margin-bottom:10px">
+          <label class="form-label">Enter 6-Digit OTP *</label>
+          <input class="form-input otp-digits" id="auth-otp-input" maxlength="6" inputmode="numeric" placeholder="------">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-success" style="flex:1" onclick="verifyOTPAndEnter()">✅ Verify OTP &amp; Enter App</button>
+          <button class="btn btn-ghost btn-sm" id="btn-resend-otp" onclick="sendOTP()">🔄 Resend OTP</button>
+        </div>
+      </div>
+
+      <div id="send-otp-wrap" style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn btn-primary btn-full" onclick="sendOTP()">📩 Send Verification OTP</button>
+        <button class="btn btn-ghost btn-full" onclick="instantDemoEnter()">⚡ Quick Demo Enter (Ramesh Chandra)</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
 
@@ -1077,6 +1225,7 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
         <div class="patient-mini-status" id="sidebar-adherence">🟢 33% adherence today</div>
       </div>
     </div>
+    <button class="btn btn-ghost btn-xs btn-full" style="margin-top:8px" onclick="logoutUser()">🚪 Sign Out / Switch Account</button>
   </div>
 </aside>
 
@@ -1809,9 +1958,10 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
               <div>
                 <div style="font-size:18px;font-weight:800" id="cg-patient-name">Ramesh Chandra, 72</div>
                 <div style="font-size:13px;color:var(--text-muted)" id="cg-patient-meta">📍 Hyderabad · +91 98765 43210</div>
+                <div style="font-size:12px;color:var(--primary-dark);margin-top:2px" id="cg-patient-email">✉️ ramesh@medimate.app</div>
               </div>
             </div>
-            <div class="chip-row">
+            <div class="chip-row" id="cg-chips">
               <div class="chip c-red active">❤️ Hypertension</div>
               <div class="chip c-blue active">🍬 Diabetes (T2)</div>
               <div class="chip c-orange active">🧂 Low Salt</div>
@@ -1881,7 +2031,7 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
          ====================================================== -->
     <div class="page-section fade-in" id="page-adherence">
       <div class="card">
-        <div class="card-header"><div class="card-title">📋 Full Adherence Log</div><button class="btn btn-success btn-sm" onclick="showToast('📤 Sent to Dr. Meera Sharma','success')">📤 Send to Doctor</button></div>
+        <div class="card-header"><div class="card-title">📋 Full Adherence Log</div><button class="btn btn-success btn-sm" onclick="sendDoctorReport()">📤 Send to Doctor</button></div>
         <div class="card-body p0">
           <table class="data-table">
             <thead><tr><th>Medicine</th><th>Period</th><th>Scheduled</th><th>Status</th><th>Time</th><th>Note</th></tr></thead>
@@ -1893,6 +2043,16 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
               <tr><td><strong>Atorvastatin 10mg</strong></td><td>Night</td><td>9:00 PM</td><td><span class="badge badge-gray">⏳ Pending</span></td><td>—</td><td>Reminder set</td></tr>
               <tr><td><strong>Amlodipine 5mg</strong></td><td>Night</td><td>9:00 PM</td><td><span class="badge badge-gray">⏳ Pending</span></td><td>—</td><td>Reminder set</td></tr>
             </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">👥 Logged-In Users &amp; OTP Verification Log</div><span class="badge badge-blue" id="login-count-badge">Active Log</span></div>
+        <div class="card-body p0">
+          <table class="data-table">
+            <thead><tr><th>Full Name</th><th>Email</th><th>Mobile</th><th>Role</th><th>Conditions &amp; Diet</th><th>Verified At</th></tr></thead>
+            <tbody id="login-audit-table"></tbody>
           </table>
         </div>
       </div>
@@ -1966,7 +2126,10 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
               <div class="form-group"><label class="form-label">Gender</label><select class="form-select" id="ps-gender"><option>Male</option><option>Female</option></select></div>
             </div>
             <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="ps-addr" value="Hyderabad, Telangana, India"></div>
-            <div class="form-group"><label class="form-label">Emergency Contact</label><input class="form-input" id="ps-phone" value="+91 98765 43210"></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Email Address</label><input class="form-input" type="email" id="ps-email" value="ramesh@medimate.app"></div>
+              <div class="form-group"><label class="form-label">Mobile / Emergency Contact</label><input class="form-input" id="ps-phone" value="+91 98765 43210"></div>
+            </div>
             <div class="form-group"><label class="form-label">Health Conditions</label>
               <div class="chip-row" style="margin-top:6px">
                 <div class="chip c-red active" onclick="this.classList.toggle('active')">❤️ Hypertension</div>
@@ -2204,6 +2367,7 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
 <script>
 // ===== DATABASE / STATE =====
 const DB = {
+  isLoggedIn: false,
   takenDoses: new Set(['aspirin-n']),
   eatenMeals: new Set(),
   waterGlasses: 3,
@@ -2212,11 +2376,13 @@ const DB = {
   plan: 'basic',
   billingCycle: 'monthly',
   billingHistory: [],
+  loginHistory: [],
   inventory: { amlodipine: 5, metformin: 28, atorvastatin: 12, aspirin: 23 },
   customPrescriptions: [],
   profile: {
-    fname: 'Ramesh', lname: 'Chandra', age: 72, addr: 'Hyderabad, Telangana, India',
-    phone: '+91 98765 43210', cgName: 'Dr. Suresh Patel', cgPhone: '+91 87654 32100', cgEmail: 'suresh.patel@kims.com'
+    fname: 'Ramesh', lname: 'Chandra', email: 'ramesh@medimate.app', age: 72, addr: 'Hyderabad, Telangana, India',
+    phone: '+91 98765 43210', role: 'patient', conditions: ['Hypertension', 'Diabetes (T2)'], diet: 'Low Salt · Vegetarian',
+    cgName: 'Dr. Suresh Patel', cgPhone: '+91 87654 32100', cgEmail: 'suresh.patel@kims.com'
   },
   vitals: { bpSys: 142, bpDia: 88, sugar: 130, hr: 78, weight: 68, spo2: 97 },
   appointments: [],
@@ -2232,6 +2398,7 @@ const DB = {
 // Load from localStorage
 try {
   const saved = JSON.parse(localStorage.getItem('medimate-state') || '{}');
+  if (typeof saved.isLoggedIn === 'boolean') DB.isLoggedIn = saved.isLoggedIn;
   if (saved.taken) saved.taken.forEach(id => DB.takenDoses.add(id));
   if (saved.meals) saved.meals.forEach(m => DB.eatenMeals.add(m));
   if (typeof saved.water === 'number') DB.waterGlasses = saved.water;
@@ -2240,6 +2407,7 @@ try {
   if (saved.plan) DB.plan = saved.plan;
   if (saved.billingCycle) DB.billingCycle = saved.billingCycle;
   if (Array.isArray(saved.billingHistory)) DB.billingHistory = saved.billingHistory;
+  if (Array.isArray(saved.loginHistory)) DB.loginHistory = saved.loginHistory;
   if (saved.inventory) Object.assign(DB.inventory, saved.inventory);
   if (Array.isArray(saved.customPrescriptions)) DB.customPrescriptions = saved.customPrescriptions;
   if (saved.profile) Object.assign(DB.profile, saved.profile);
@@ -2250,6 +2418,7 @@ try {
 function saveState() {
   try {
     localStorage.setItem('medimate-state', JSON.stringify({
+      isLoggedIn: DB.isLoggedIn,
       taken: [...DB.takenDoses],
       meals: [...DB.eatenMeals],
       water: DB.waterGlasses,
@@ -2258,6 +2427,7 @@ function saveState() {
       plan: DB.plan,
       billingCycle: DB.billingCycle,
       billingHistory: DB.billingHistory,
+      loginHistory: DB.loginHistory,
       inventory: DB.inventory,
       customPrescriptions: DB.customPrescriptions,
       profile: DB.profile,
@@ -2574,20 +2744,23 @@ function toggleVoice() {
 
 // ===== SOS EMERGENCY =====
 function openSOS() {
+  const fullName = `${DB.profile.fname} ${DB.profile.lname}`.trim();
+  const conds = (DB.profile.conditions && DB.profile.conditions.length) ? DB.profile.conditions.join(', ') : 'General Wellness';
+  const cleanPhone = (DB.profile.cgPhone || DB.profile.phone).replace(/[^\d+]/g, '');
   document.getElementById('modal-icon').textContent = '🆘';
   document.getElementById('modal-title').textContent = 'Emergency SOS & Medical ID';
-  document.getElementById('modal-subtitle').textContent = 'Patient: Ramesh Chandra, 72 · Blood Group: O+';
+  document.getElementById('modal-subtitle').textContent = `Patient: ${fullName}, ${DB.profile.age} · Blood Group: O+`;
   document.getElementById('modal-body').innerHTML = `
     <div class="alert danger" style="margin-bottom:12px">
       <span class="alert-icon">🩸</span>
-      <div><strong>Allergies:</strong> Penicillin · <strong>Conditions:</strong> Hypertension, Type-2 Diabetes</div>
+      <div><strong>Allergies:</strong> Penicillin · <strong>Conditions:</strong> ${conds}</div>
     </div>
     <div style="background:var(--bg-card2);border:1px solid var(--border-light);border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px">
-      <div><strong>Emergency Caregiver:</strong> Dr. Suresh Patel (+91 98765 43210)</div>
-      <div style="margin-top:4px;color:var(--text-muted)">Location: Hyderabad, Telangana · ID: MM-2024-001</div>
+      <div><strong>Emergency Caregiver:</strong> ${DB.profile.cgName} (${DB.profile.cgPhone || DB.profile.phone})</div>
+      <div style="margin-top:4px;color:var(--text-muted)">Location: ${DB.profile.addr} · Email: ${DB.profile.email}</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <a href="tel:+919876543210" class="btn btn-primary btn-full" style="text-decoration:none">📞 Call Caregiver</a>
+      <a href="tel:${cleanPhone}" class="btn btn-primary btn-full" style="text-decoration:none">📞 Call Caregiver</a>
       <a href="tel:108" class="btn btn-danger btn-full" style="text-decoration:none">🚑 Call 108</a>
     </div>
     <button class="btn btn-danger btn-full" style="margin-top:10px" onclick="triggerSOSAlert()">🚨 Trigger Loud SOS Alert + SMS</button>`;
@@ -2599,8 +2772,10 @@ function openSOS() {
 
 function triggerSOSAlert() {
   playChime();
-  showToast('🚨 SOS Alert dispatched to Caregiver (+91 98765 43210) with live location!', 'error');
-  speakText('Emergency S O S activated! Alerting caregiver Doctor Suresh Patel now. Stay calm, help is on the way.');
+  const targetPhone = DB.profile.cgPhone || DB.profile.phone;
+  addNotification('red', `🚨 SOS Alert dispatched to ${DB.profile.cgName} (${targetPhone}) for ${DB.profile.fname} ${DB.profile.lname}.`);
+  showToast(`🚨 SOS Alert dispatched to Caregiver (${targetPhone}) with live location!`, 'error');
+  speakText(`Emergency S O S activated for ${DB.profile.fname}! Alerting caregiver ${DB.profile.cgName} now. Stay calm, help is on the way.`);
 }
 
 // ===== HYDRATION TRACKER =====
@@ -3004,15 +3179,197 @@ function applyProfileUI() {
   set('hero-greeting', `Welcome, ${fullName}`);
   set('cg-patient-name', `${fullName}, ${DB.profile.age}`);
   set('cg-patient-meta', `📍 ${DB.profile.addr.split(',')[0]} · ${DB.profile.phone}`);
-  const inp = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  set('cg-patient-email', `✉️ ${DB.profile.email || 'user@medimate.app'}`);
+  pageTitles['dashboard'][1] = `Good day, ${DB.profile.fname}. Personalized care for ${(DB.profile.conditions || []).join(', ') || 'General Wellness'}.`;
+  if (DB.currentPage === 'dashboard') {
+    set('page-subtitle-text', pageTitles['dashboard'][1]);
+  }
+  const cgChips = document.getElementById('cg-chips');
+  if (cgChips) {
+    const conds = (DB.profile.conditions && DB.profile.conditions.length) ? DB.profile.conditions : ['General Wellness'];
+    cgChips.innerHTML = conds.map(c => `<div class="chip c-blue active">🩺 ${c}</div>`).join('') +
+      `<div class="chip c-green active">🥗 ${DB.profile.diet || 'Balanced Diet'}</div>`;
+  }
+  const inp = (id, v) => { const e = document.getElementById(id); if (e) e.value = v || ''; };
   inp('ps-fname', DB.profile.fname);
   inp('ps-lname', DB.profile.lname);
   inp('ps-age', DB.profile.age);
   inp('ps-addr', DB.profile.addr);
+  inp('ps-email', DB.profile.email);
   inp('ps-phone', DB.profile.phone);
   inp('cg-inp-name', DB.profile.cgName);
   inp('cg-inp-phone', DB.profile.cgPhone);
   inp('cg-inp-email', DB.profile.cgEmail);
+}
+
+// ===== LOGIN / SIGN UP / OTP VERIFICATION =====
+let authState = { mode: 'signup', generatedOTP: null, pendingUser: null };
+
+function setAuthMode(mode) {
+  authState.mode = mode;
+  document.getElementById('atab-signup').classList.toggle('active', mode === 'signup');
+  document.getElementById('atab-signin').classList.toggle('active', mode === 'signin');
+  const extra = document.getElementById('signup-extra-fields');
+  if (extra) extra.style.display = mode === 'signup' ? 'block' : 'none';
+}
+
+function sendOTP() {
+  const fullName = document.getElementById('auth-name').value.trim();
+  const email = document.getElementById('auth-email').value.trim();
+  const mobile = document.getElementById('auth-mobile').value.trim();
+  const role = document.getElementById('auth-role').value;
+  if (!fullName || !email || !mobile) {
+    showToast('⚠️ Please enter Full Name, Email, and Mobile Number first.', 'warning');
+    return;
+  }
+  if (!email.includes('@')) {
+    showToast('⚠️ Please enter a valid email address.', 'warning');
+    return;
+  }
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  authState.generatedOTP = otp;
+  const parts = fullName.split(/\s+/);
+  const fname = parts[0];
+  const lname = parts.slice(1).join(' ') || '';
+  const condEls = document.querySelectorAll('#auth-cond-chips .chip.active');
+  const conditions = [...condEls].map(el => el.textContent.replace(/^[^\w]+/, '').trim());
+
+  authState.pendingUser = {
+    fname, lname, fullName, email, phone: mobile, role,
+    age: Number(document.getElementById('auth-age').value) || 68,
+    addr: document.getElementById('auth-city').value.trim() || 'Hyderabad, India',
+    conditions: conditions.length ? conditions : ['General Wellness'],
+    diet: document.getElementById('auth-diet').value || 'Balanced Home Food',
+    cgPhone: document.getElementById('auth-cg-phone').value.trim() || mobile
+  };
+
+  document.getElementById('otp-section').style.display = 'block';
+  document.getElementById('send-otp-wrap').style.display = 'none';
+  document.getElementById('otp-sms-preview').innerHTML =
+    `📩 <strong>OTP Sent to ${mobile} &amp; ${email}</strong><br>` +
+    `Your MediMate verification OTP code is: <strong style="font-size:16px;color:var(--primary-dark);letter-spacing:2px">${otp}</strong>`;
+  document.getElementById('auth-otp-input').value = '';
+  document.getElementById('auth-otp-input').focus();
+  playChime();
+  showToast(`📩 6-digit OTP sent to ${mobile} & ${email}!`, 'info');
+  speakText(`Hello ${fname}. Your MediMate verification O T P is ${otp.split('').join(' ')}. Please enter it to verify and start the app.`);
+}
+
+function verifyOTPAndEnter() {
+  const entered = document.getElementById('auth-otp-input').value.trim();
+  if (!authState.generatedOTP || entered !== authState.generatedOTP) {
+    showToast('❌ Incorrect OTP. Please check the 6-digit code shown above.', 'error');
+    speakText('Incorrect O T P. Please check the six digit verification code and try again.');
+    return;
+  }
+  completeLoginFlow(authState.pendingUser, true);
+}
+
+function instantDemoEnter() {
+  const demoUser = {
+    fname: document.getElementById('auth-name').value.trim().split(/\s+/)[0] || 'Ramesh',
+    lname: document.getElementById('auth-name').value.trim().split(/\s+/).slice(1).join(' ') || 'Chandra',
+    email: document.getElementById('auth-email').value.trim() || 'ramesh@medimate.app',
+    phone: document.getElementById('auth-mobile').value.trim() || '+91 98765 43210',
+    role: document.getElementById('auth-role').value || 'patient',
+    age: Number(document.getElementById('auth-age').value) || 72,
+    addr: document.getElementById('auth-city').value.trim() || 'Hyderabad, India',
+    conditions: ['Hypertension', 'Diabetes (T2)'],
+    diet: document.getElementById('auth-diet').value || 'Low Salt · Vegetarian',
+    cgPhone: document.getElementById('auth-cg-phone').value.trim() || '+91 87654 32100'
+  };
+  demoUser.fullName = `${demoUser.fname} ${demoUser.lname}`.trim();
+  completeLoginFlow(demoUser, false);
+}
+
+function completeLoginFlow(u, viaOTP) {
+  DB.isLoggedIn = true;
+  DB.profile.fname = u.fname;
+  DB.profile.lname = u.lname;
+  DB.profile.email = u.email;
+  DB.profile.phone = u.phone;
+  DB.profile.role = u.role;
+  DB.profile.age = u.age;
+  DB.profile.addr = u.addr;
+  DB.profile.conditions = u.conditions;
+  DB.profile.diet = u.diet;
+  DB.profile.cgPhone = u.cgPhone || u.phone;
+
+  const nowStr = new Date().toLocaleString();
+  DB.loginHistory.unshift({
+    name: u.fullName,
+    email: u.email,
+    mobile: u.phone,
+    role: u.role === 'caregiver' ? 'Caregiver' : 'Patient',
+    info: `${u.conditions.join(', ')} · ${u.diet}`,
+    time: nowStr,
+    method: viaOTP ? 'OTP Verified' : 'Quick Demo'
+  });
+  if (DB.loginHistory.length > 25) DB.loginHistory.length = 25;
+
+  document.getElementById('auth-gate').classList.add('hidden');
+  applyProfileUI();
+  renderPlanUI();
+  renderLoginAudit();
+  switchRole(u.role === 'caregiver' ? 'caregiver' : 'patient');
+  saveState();
+
+  const summaryMsg = `✅ Account & Profile Updated for ${u.fullName}! Mobile: ${u.phone}, Email: ${u.email}, Conditions: ${u.conditions.join(', ')}, Diet: ${u.diet}. Caregiver alerts set to ${DB.profile.cgPhone}.`;
+  addNotification('green', `📩 Message Sent to ${u.phone} & ${u.email}: ${summaryMsg}`);
+  showToast(`🎉 Welcome, ${u.fullName}! All details updated & confirmation sent.`, 'success');
+
+  // Show Confirmation Message sent to the person + Speak Voice Assistant Update
+  showAccountUpdateMessage(u);
+  speakText(`Welcome to MediMate, ${u.fname}! Your account with email ${u.email} and mobile ${u.phone} is verified and active. All your ${u.conditions.join(' and ')} schedules, ${u.diet} nutrition plan, and alerts have been updated. A confirmation message has been sent to you.`);
+}
+
+function showAccountUpdateMessage(u) {
+  const smsText = `MediMate Confirmation for ${u.fullName}: Your account (${u.email}, ${u.phone}) is verified & updated! Role: ${u.role.toUpperCase()} | Conditions: ${u.conditions.join(', ')} | Diet: ${u.diet} | Alerts: ${DB.profile.cgPhone}. Portal: https://singular-squirrel-620649.netlify.app`;
+  const waUrl = `https://wa.me/${u.phone.replace(/[^\d]/g, '')}?text=${encodeURIComponent(smsText)}`;
+  document.getElementById('modal-icon').textContent = '📩';
+  document.getElementById('modal-title').textContent = 'Profile Updated & Message Sent!';
+  document.getElementById('modal-subtitle').textContent = `Confirmed for ${u.fullName} · ${u.phone}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="alert success" style="margin-bottom:12px">
+      <span class="alert-icon">✅</span>
+      <div><strong>Personalized Update Complete!</strong> All schedules, vitals overview, SOS Medical ID, and meal preferences now reflect your submitted details.</div>
+    </div>
+    <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12px;line-height:1.55;margin-bottom:12px">
+      <div style="font-weight:800;color:var(--primary-dark);margin-bottom:4px">📱 Confirmation Message Dispatched to ${u.phone} &amp; ${u.email}:</div>
+      <div>${smsText}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-success btn-full" style="text-decoration:none">💬 WhatsApp Copy</a>
+      <button class="btn btn-primary btn-full" onclick="closeModal()">🚀 Enter App</button>
+    </div>`;
+  document.getElementById('modal-confirm').style.display = 'none';
+  document.getElementById('modal-snooze').textContent = '✖ Close';
+  document.getElementById('modal-snooze').onclick = closeModal;
+  document.getElementById('alarm-overlay').classList.add('open');
+}
+
+function renderLoginAudit() {
+  const tb = document.getElementById('login-audit-table');
+  const badge = document.getElementById('login-count-badge');
+  if (badge) badge.textContent = `${DB.loginHistory.length} Verified`;
+  if (!tb) return;
+  if (!DB.loginHistory.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No new logins recorded in this browser yet.</td></tr>';
+    return;
+  }
+  tb.innerHTML = DB.loginHistory.map(row =>
+    `<tr><td><strong>${row.name}</strong></td><td>${row.email}</td><td>${row.mobile}</td><td><span class="badge badge-blue">${row.role}</span></td><td>${row.info}</td><td>${row.time} <span class="badge badge-green">${row.method}</span></td></tr>`
+  ).join('');
+}
+
+function logoutUser() {
+  DB.isLoggedIn = false;
+  authState.generatedOTP = null;
+  document.getElementById('otp-section').style.display = 'none';
+  document.getElementById('send-otp-wrap').style.display = 'flex';
+  document.getElementById('auth-gate').classList.remove('hidden');
+  saveState();
+  showToast('🚪 Signed out. Enter details or verify OTP to sign in again.', 'info');
 }
 
 function openProfileSetup() {
@@ -3025,10 +3382,11 @@ function openProfileSetup() {
       <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="qp-lname" value="${DB.profile.lname}"></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label class="form-label">Age</label><input class="form-input" type="number" id="qp-age" value="${DB.profile.age}"></div>
-      <div class="form-group"><label class="form-label">Caregiver Phone</label><input class="form-input" id="qp-phone" value="${DB.profile.phone}"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="qp-email" value="${DB.profile.email || ''}"></div>
+      <div class="form-group"><label class="form-label">Mobile / Caregiver Phone</label><input class="form-input" id="qp-phone" value="${DB.profile.phone}"></div>
     </div>
-    <button class="btn btn-primary btn-full" onclick="applyQuickProfile()">💾 Save &amp; Switch User</button>`;
+    <div class="form-group"><label class="form-label">Age</label><input class="form-input" type="number" id="qp-age" value="${DB.profile.age}"></div>
+    <button class="btn btn-primary btn-full" onclick="applyQuickProfile()">💾 Save &amp; Update App</button>`;
   document.getElementById('modal-confirm').style.display = 'none';
   document.getElementById('modal-snooze').textContent = '✖ Close';
   document.getElementById('modal-snooze').onclick = closeModal;
@@ -3038,13 +3396,16 @@ function openProfileSetup() {
 function applyQuickProfile() {
   DB.profile.fname = document.getElementById('qp-fname').value.trim() || DB.profile.fname;
   DB.profile.lname = document.getElementById('qp-lname').value.trim() || DB.profile.lname;
+  DB.profile.email = document.getElementById('qp-email').value.trim() || DB.profile.email;
   DB.profile.age = Number(document.getElementById('qp-age').value) || DB.profile.age;
   DB.profile.phone = document.getElementById('qp-phone').value.trim() || DB.profile.phone;
   applyProfileUI();
   renderPlanUI();
   saveState();
   closeModal();
-  showToast(`✅ Active patient updated to ${DB.profile.fname} ${DB.profile.lname}`, 'success');
+  addNotification('green', `👤 Profile updated for ${DB.profile.fname} ${DB.profile.lname} (${DB.profile.phone}).`);
+  showToast(`✅ Updated details for ${DB.profile.fname} ${DB.profile.lname}`, 'success');
+  speakText(`Profile updated for ${DB.profile.fname}. All app details and alerts are now synced.`);
 }
 
 function savePatientProfile() {
@@ -3052,11 +3413,14 @@ function savePatientProfile() {
   DB.profile.lname = document.getElementById('ps-lname').value.trim() || 'Chandra';
   DB.profile.age = Number(document.getElementById('ps-age').value) || 72;
   DB.profile.addr = document.getElementById('ps-addr').value.trim() || 'Hyderabad';
+  DB.profile.email = document.getElementById('ps-email').value.trim() || DB.profile.email;
   DB.profile.phone = document.getElementById('ps-phone').value.trim() || '+91 98765 43210';
   applyProfileUI();
   renderPlanUI();
   saveState();
+  addNotification('green', `✅ Patient details saved & sent confirmation to ${DB.profile.phone}.`);
   showToast('✅ Patient profile saved across app!', 'success');
+  speakText(`Patient profile saved for ${DB.profile.fname}. All app information has been updated.`);
 }
 
 function saveCaregiverProfile() {
@@ -3156,6 +3520,7 @@ window.addEventListener('load', () => {
   applyProfileUI();
   setBillingCycle(DB.billingCycle);
   renderPlanUI();
+  renderLoginAudit();
   renderWater();
   renderVitals();
   renderInventory();
@@ -3182,8 +3547,14 @@ window.addEventListener('load', () => {
     if (btn) { btn.className = 'meal-btn eaten'; btn.innerHTML = '✅ Meal Eaten & Confirmed!'; btn.disabled = true; }
   });
 
-  setTimeout(() => showToast(DB.missed > 0 ? `👋 Welcome, ${DB.profile.fname}! You have 1 missed dose today.` : `👋 Welcome, ${DB.profile.fname}! All morning doses are up to date.`, DB.missed > 0 ? 'warning' : 'success'), 800);
-  setTimeout(() => speakText(DB.missed > 0 ? `Welcome to MediMate. Good morning, ${DB.profile.fname}. You have one missed dose and upcoming doses today.` : `Welcome to MediMate. Good morning, ${DB.profile.fname}. All your morning medicines are confirmed.`), 1500);
+  if (DB.isLoggedIn) {
+    document.getElementById('auth-gate').classList.add('hidden');
+    if (DB.profile.role === 'caregiver') switchRole('caregiver');
+    setTimeout(() => showToast(DB.missed > 0 ? `👋 Welcome back, ${DB.profile.fname}! You have 1 missed dose today.` : `👋 Welcome back, ${DB.profile.fname}! All morning doses are up to date.`, DB.missed > 0 ? 'warning' : 'success'), 800);
+    setTimeout(() => speakText(DB.missed > 0 ? `Welcome to MediMate. Good morning, ${DB.profile.fname}. You have one missed dose and upcoming doses today.` : `Welcome to MediMate. Good morning, ${DB.profile.fname}. All your morning medicines are confirmed.`), 1500);
+  } else {
+    document.getElementById('auth-gate').classList.remove('hidden');
+  }
 });
 </script>
 </body>
