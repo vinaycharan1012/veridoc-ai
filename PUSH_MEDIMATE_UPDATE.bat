@@ -19,9 +19,10 @@ if errorlevel 1 (
 
 copy /Y "%SRC_DIR%\index.html" "%SYNC_DIR%\index.html" >nul
 if exist "%SRC_DIR%\README.md" copy /Y "%SRC_DIR%\README.md" "%SYNC_DIR%\README.md" >nul
+if exist "%SRC_DIR%\_redirects" copy /Y "%SRC_DIR%\_redirects" "%SYNC_DIR%\_redirects" >nul
 
 pushd "%SYNC_DIR%"
-git add index.html README.md
+git add index.html README.md _redirects
 git diff --cached --quiet
 if errorlevel 1 (
   git commit -m "Update MediMate prototype (%DATE% %TIME%)"

@@ -807,6 +807,97 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
   display: flex; align-items: center; justify-content: center; transition: all 0.2s;
 }
 .info-pill-btn:hover { background: rgba(14,165,233,0.15); border-color: var(--primary); }
+
+/* ============================================================
+   OFFICIAL WEBSITE HERO, SUBSCRIPTION PLANS & FOOTER
+   ============================================================ */
+.official-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.hero-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.trust-badge {
+  background: #ffffff; border: 1px solid var(--border);
+  color: var(--primary-dark); font-size: 11px; font-weight: 700;
+  padding: 3px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px;
+}
+.plan-pill-btn {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: white; border: none; border-radius: 10px;
+  padding: 7px 12px; font-size: 12px; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  box-shadow: 0 3px 10px rgba(2,132,199,0.28); transition: transform 0.2s;
+}
+.plan-pill-btn:hover { transform: translateY(-1px); }
+
+.billing-toggle {
+  display: inline-flex; background: var(--bg-main); border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px; gap: 4px;
+}
+.billing-opt {
+  padding: 8px 16px; border: none; border-radius: 8px;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  background: transparent; color: var(--text-muted); transition: all 0.2s;
+}
+.billing-opt.active { background: #ffffff; color: var(--primary-dark); box-shadow: 0 2px 8px rgba(2,132,199,0.12); }
+
+.plans-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px;
+}
+@media(max-width: 980px) { .plans-grid { grid-template-columns: 1fr; } }
+.plan-card {
+  background: #ffffff; border: 2px solid var(--border);
+  border-radius: 16px; padding: 22px; display: flex; flex-direction: column;
+  position: relative; box-shadow: var(--shadow); transition: transform 0.2s, border-color 0.2s;
+}
+.plan-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+.plan-card.popular {
+  border-color: var(--primary);
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 35%);
+  box-shadow: 0 10px 30px rgba(2,132,199,0.16);
+}
+.plan-card.current-plan { border-color: var(--success); }
+.plan-ribbon {
+  position: absolute; top: -11px; right: 16px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white; font-size: 10px; font-weight: 800; padding: 4px 10px;
+  border-radius: 20px; text-transform: uppercase; letter-spacing: 0.6px;
+}
+.plan-name { font-size: 18px; font-weight: 800; color: var(--text-main); }
+.plan-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; min-height: 34px; }
+.plan-price { margin: 16px 0; display: flex; align-items: baseline; gap: 4px; }
+.plan-amount { font-size: 34px; font-weight: 900; color: var(--primary-dark); }
+.plan-cycle { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.plan-features { list-style: none; flex: 1; margin-bottom: 18px; }
+.plan-features li {
+  font-size: 13px; color: var(--text-main); padding: 6px 0;
+  border-bottom: 1px dashed var(--border-light); display: flex; align-items: center; gap: 8px;
+}
+.plan-features li:last-child { border-bottom: none; }
+
+.app-footer {
+  margin-top: auto; background: #ffffff; border-top: 1px solid var(--border);
+  padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-muted);
+}
+.footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.footer-links button {
+  background: none; border: none; color: var(--primary-dark);
+  font-size: 12px; font-weight: 600; cursor: pointer; padding: 0;
+}
+.footer-links button:hover { text-decoration: underline; }
+
+@media print {
+  .sidebar, .topbar, .fab, .app-footer, .official-hero .btn, .btn { display: none !important; }
+  .main-wrapper { margin-left: 0 !important; }
+  body { background: white !important; }
+}
 </style>
 </head>
 <body>
@@ -860,6 +951,11 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
       <button class="nav-item" onclick="showPage('history')">
         <span class="nav-icon">📋</span> Dose History
       </button>
+      <div class="nav-section-label">Membership</div>
+      <button class="nav-item" onclick="showPage('subscription')">
+        <span class="nav-icon">💎</span> Plans &amp; Billing
+        <span class="nav-badge" id="nav-plan-tag" style="background:var(--primary)">FREE</span>
+      </button>
     </div>
     <!-- Caregiver nav -->
     <div id="nav-caregiver" style="display:none">
@@ -886,15 +982,18 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
       <button class="nav-item" onclick="showPage('reports')">
         <span class="nav-icon">📤</span> Reports
       </button>
+      <button class="nav-item" onclick="showPage('subscription')">
+        <span class="nav-icon">💎</span> Subscription Plans
+      </button>
     </div>
   </nav>
 
   <!-- Patient Mini Card -->
   <div class="sidebar-footer">
-    <div class="patient-mini">
+    <div class="patient-mini" onclick="openProfileSetup()" style="cursor:pointer" title="Click to customize patient profile">
       <div class="patient-mini-avatar">👴</div>
       <div class="patient-mini-info">
-        <div class="patient-mini-name">Ramesh Chandra</div>
+        <div class="patient-mini-name" id="sidebar-patient-name">Ramesh Chandra</div>
         <div class="patient-mini-status" id="sidebar-adherence">🟢 33% adherence today</div>
       </div>
     </div>
@@ -914,7 +1013,9 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
       <div class="page-subtitle" id="page-subtitle-text">Good morning, Ramesh. Here's your health overview for today.</div>
     </div>
     <div class="topbar-actions">
+      <button class="plan-pill-btn" id="topbar-plan-pill" onclick="showPage('subscription')" title="View Subscription Plans">💎 Basic (Free)</button>
       <button class="sos-pill" onclick="openSOS()" title="Emergency SOS">🆘 SOS</button>
+      <button class="icon-btn" onclick="copyShareLink()" title="Copy Official Website URL">🔗</button>
       <button class="icon-btn" id="btn-large-text" onclick="toggleLargeText()" title="Toggle Large Elderly Text" style="font-size:13px;font-weight:800">A+</button>
       <button class="icon-btn" id="btn-voice-toggle" onclick="toggleVoice()" title="Toggle Voice Reminders">🔊</button>
       <button class="icon-btn" title="Notifications" onclick="showPage('notifications')">🔔</button>
@@ -933,6 +1034,24 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
          1. PATIENT DASHBOARD
          ====================================================== -->
     <div class="page-section active fade-in" id="page-dashboard">
+
+      <!-- Official Website Banner -->
+      <div class="official-hero">
+        <div style="flex:1;min-width:240px">
+          <div class="hero-badges">
+            <span class="trust-badge">🌐 Official MediMate Web App</span>
+            <span class="trust-badge">🔒 Double-Dose Lock</span>
+            <span class="trust-badge" id="hero-plan-badge">⭐ Plan: Basic Care (Free)</span>
+          </div>
+          <div style="font-size:20px;font-weight:800;color:var(--text-main)" id="hero-greeting">Welcome, Ramesh Chandra</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:3px">Smart Medication Alarms, Indian Nutrition Caretaker &amp; Family Caregiver Monitoring — works on mobile &amp; desktop.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="openProfileSetup()">👤 Switch / Edit User</button>
+          <button class="btn btn-ghost btn-sm" onclick="copyShareLink()">🔗 Share App Link</button>
+          <button class="btn btn-primary btn-sm" onclick="showPage('subscription')">💎 Upgrade Plan</button>
+        </div>
+      </div>
 
       <!-- Alert Banner -->
       <div class="alert danger" id="dash-overdue-alert" style="margin-bottom:20px">
@@ -1466,44 +1585,48 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
       <div class="card">
         <div class="card-header">
           <div class="card-title">📦 Medicine Inventory</div>
-          <button class="btn btn-primary btn-sm" onclick="showToast('📋 Refill reminder sent to caregiver!','success')">📋 Request Refill</button>
+          <button class="btn btn-primary btn-sm" onclick="requestAllRefill()">📋 Request Refill Alert</button>
         </div>
-        <div class="card-body">
+        <div class="card-body" id="inv-list">
           <div class="inv-row">
             <div class="inv-pill" style="background:rgba(239,68,68,0.15)">🔴</div>
             <div class="inv-info">
               <div class="inv-name">Amlodipine 5mg</div>
               <div class="inv-detail">Prescribed by Dr. Meera Sharma · Refill every 30 days</div>
-              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-red" style="width:17%"></div></div></div>
+              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-red" id="inv-bar-amlodipine" style="width:17%"></div></div></div>
             </div>
-            <div class="inv-count"><div class="inv-num low">5</div><div class="inv-label">tablets</div></div>
+            <div class="inv-count"><div class="inv-num low" id="inv-num-amlodipine">5</div><div class="inv-label">tablets</div></div>
+            <button class="btn btn-ghost btn-xs" onclick="refillMed('amlodipine', 30)">+30 Refill</button>
           </div>
           <div class="inv-row">
             <div class="inv-pill" style="background:rgba(14,165,233,0.15)">🔵</div>
             <div class="inv-info">
               <div class="inv-name">Metformin 500mg</div>
               <div class="inv-detail">Prescribed by Dr. Meera Sharma · Refill every 30 days</div>
-              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-green" style="width:93%"></div></div></div>
+              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-green" id="inv-bar-metformin" style="width:93%"></div></div></div>
             </div>
-            <div class="inv-count"><div class="inv-num ok">28</div><div class="inv-label">tablets</div></div>
+            <div class="inv-count"><div class="inv-num ok" id="inv-num-metformin">28</div><div class="inv-label">tablets</div></div>
+            <button class="btn btn-ghost btn-xs" onclick="refillMed('metformin', 30)">+30 Refill</button>
           </div>
           <div class="inv-row">
             <div class="inv-pill" style="background:rgba(168,85,247,0.15)">🟣</div>
             <div class="inv-info">
               <div class="inv-name">Atorvastatin 10mg</div>
               <div class="inv-detail">Prescribed by Dr. Meera Sharma · Refill every 30 days</div>
-              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-orange" style="width:40%"></div></div></div>
+              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-orange" id="inv-bar-atorvastatin" style="width:40%"></div></div></div>
             </div>
-            <div class="inv-count"><div class="inv-num medium">12</div><div class="inv-label">tablets</div></div>
+            <div class="inv-count"><div class="inv-num medium" id="inv-num-atorvastatin">12</div><div class="inv-label">tablets</div></div>
+            <button class="btn btn-ghost btn-xs" onclick="refillMed('atorvastatin', 30)">+30 Refill</button>
           </div>
           <div class="inv-row">
             <div class="inv-pill" style="background:rgba(34,197,94,0.15)">🟢</div>
             <div class="inv-info">
               <div class="inv-name">Aspirin 75mg</div>
               <div class="inv-detail">Prescribed by Dr. Meera Sharma · Refill every 30 days</div>
-              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-green" style="width:77%"></div></div></div>
+              <div class="inv-bar"><div class="progress-track" style="height:6px;margin-top:6px"><div class="progress-fill fill-green" id="inv-bar-aspirin" style="width:77%"></div></div></div>
             </div>
-            <div class="inv-count"><div class="inv-num ok">23</div><div class="inv-label">tablets</div></div>
+            <div class="inv-count"><div class="inv-num ok" id="inv-num-aspirin">23</div><div class="inv-label">tablets</div></div>
+            <button class="btn btn-ghost btn-xs" onclick="refillMed('aspirin', 30)">+30 Refill</button>
           </div>
         </div>
       </div>
@@ -1569,7 +1692,7 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
          ====================================================== -->
     <div class="page-section fade-in" id="page-history">
       <div class="card">
-        <div class="card-header"><div class="card-title">📋 7-Day Dose History</div><button class="btn btn-ghost btn-sm" onclick="showToast('📤 Report exported as PDF','success')">📤 Export PDF</button></div>
+        <div class="card-header"><div class="card-title">📋 7-Day Dose History</div><div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="exportCSV()">📥 Export CSV</button><button class="btn btn-primary btn-sm" onclick="printReport()">🖨 Print / PDF</button></div></div>
         <div class="card-body p0">
           <table class="data-table">
             <thead><tr><th>Date</th><th>Medicine</th><th>Dose</th><th>Scheduled</th><th>Taken At</th><th>Status</th></tr></thead>
@@ -1591,20 +1714,20 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
          ====================================================== -->
     <div class="page-section fade-in" id="page-cg-dashboard">
       <div class="stats-row">
-        <div class="stat-card red"><span class="stat-icon">🚨</span><div class="stat-num">1</div><div class="stat-label">Missed Today</div></div>
-        <div class="stat-card green"><span class="stat-icon">✅</span><div class="stat-num">2</div><div class="stat-label">Confirmed</div></div>
-        <div class="stat-card orange"><span class="stat-icon">⏳</span><div class="stat-num">3</div><div class="stat-label">Upcoming</div></div>
-        <div class="stat-card blue"><span class="stat-icon">📊</span><div class="stat-num">88%</div><div class="stat-label">7-Day Rate</div></div>
+        <div class="stat-card red"><span class="stat-icon">🚨</span><div class="stat-num" id="cg-missed">1</div><div class="stat-label">Missed Today</div></div>
+        <div class="stat-card green"><span class="stat-icon">✅</span><div class="stat-num" id="cg-taken">1</div><div class="stat-label">Confirmed</div></div>
+        <div class="stat-card orange"><span class="stat-icon">⏳</span><div class="stat-num" id="cg-pending">4</div><div class="stat-label">Upcoming</div></div>
+        <div class="stat-card blue"><span class="stat-icon">📊</span><div class="stat-num" id="cg-rate">17%</div><div class="stat-label">Today's Rate</div></div>
       </div>
       <div class="grid-2">
         <div class="card">
-          <div class="card-header"><div class="card-title">👴 Patient Overview</div></div>
+          <div class="card-header"><div class="card-title">👴 Patient Overview</div><button class="btn btn-ghost btn-xs" onclick="showPage('patient-setup')">Edit Profile →</button></div>
           <div class="card-body">
             <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
               <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--primary));display:flex;align-items:center;justify-content:center;font-size:26px">👴</div>
               <div>
-                <div style="font-size:18px;font-weight:800">Ramesh Chandra, 72</div>
-                <div style="font-size:13px;color:var(--text-muted)">📍 Hyderabad · +91 9876543210</div>
+                <div style="font-size:18px;font-weight:800" id="cg-patient-name">Ramesh Chandra, 72</div>
+                <div style="font-size:13px;color:var(--text-muted)" id="cg-patient-meta">📍 Hyderabad · +91 98765 43210</div>
               </div>
             </div>
             <div class="chip-row">
@@ -1614,17 +1737,17 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
               <div class="chip c-green active">🥗 Vegetarian</div>
             </div>
             <div class="divider"></div>
-            <div class="alert danger" style="margin-bottom:0"><span class="alert-icon">🚨</span><div><strong>Alert:</strong> Morning Amlodipine MISSED. SMS sent to emergency contact.</div></div>
+            <div class="alert danger" id="cg-alert-box" style="margin-bottom:0"><span class="alert-icon">🚨</span><div><strong>Alert:</strong> Morning Amlodipine MISSED. SMS sent to emergency contact.</div></div>
           </div>
         </div>
         <div class="card">
           <div class="card-header"><div class="card-title">📋 Live Adherence Today</div></div>
-          <div class="card-body p0">
-            <div class="notif-item"><div class="notif-dot red"></div><div><div class="notif-text">Amlodipine 5mg — Morning (8:00 AM) — <strong>MISSED</strong></div><div class="notif-time">Alert sent at 8:30 AM</div></div></div>
-            <div class="notif-item"><div class="notif-dot green"></div><div><div class="notif-text">Metformin 500mg — Morning — Taken at 8:45 AM</div><div class="notif-time">Confirmed by patient</div></div></div>
-            <div class="notif-item"><div class="notif-dot green"></div><div><div class="notif-text">Aspirin 75mg — Night — Taken at 8:50 PM</div><div class="notif-time">Confirmed by patient</div></div></div>
-            <div class="notif-item"><div class="notif-dot orange"></div><div><div class="notif-text">Metformin 500mg — Afternoon — Pending (1:00 PM)</div><div class="notif-time">Reminder scheduled</div></div></div>
-            <div class="notif-item"><div class="notif-dot orange"></div><div><div class="notif-text">Atorvastatin + Amlodipine — Night — Pending (9:00 PM)</div><div class="notif-time">Reminder scheduled</div></div></div>
+          <div class="card-body p0" id="cg-feed">
+            <div class="notif-item" id="adh-amlodipine-m"><div class="notif-dot red"></div><div><div class="notif-text">Amlodipine 5mg — Morning (8:00 AM) — <strong>MISSED</strong></div><div class="notif-time">Alert sent at 8:30 AM</div></div></div>
+            <div class="notif-item" id="adh-metformin-m"><div class="notif-dot orange"></div><div><div class="notif-text">Metformin 500mg — Morning — Pending</div><div class="notif-time">Scheduled 8:30 AM</div></div></div>
+            <div class="notif-item" id="adh-aspirin-n"><div class="notif-dot green"></div><div><div class="notif-text">Aspirin 75mg — Night — Taken at 8:50 PM</div><div class="notif-time">Confirmed by patient</div></div></div>
+            <div class="notif-item" id="adh-metformin-a"><div class="notif-dot orange"></div><div><div class="notif-text">Metformin 500mg — Afternoon — Pending (1:00 PM)</div><div class="notif-time">Reminder scheduled</div></div></div>
+            <div class="notif-item" id="adh-atorva-n"><div class="notif-dot orange"></div><div><div class="notif-text">Atorvastatin + Amlodipine — Night — Pending (9:00 PM)</div><div class="notif-time">Reminder scheduled</div></div></div>
           </div>
         </div>
       </div>
@@ -1754,15 +1877,15 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
           <div class="card-header"><div class="card-title">🧑 Patient Profile</div></div>
           <div class="card-body">
             <div class="form-row">
-              <div class="form-group"><label class="form-label">First Name</label><input class="form-input" value="Ramesh"></div>
-              <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" value="Chandra"></div>
+              <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="ps-fname" value="Ramesh"></div>
+              <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="ps-lname" value="Chandra"></div>
             </div>
             <div class="form-row">
-              <div class="form-group"><label class="form-label">Age</label><input class="form-input" type="number" value="72"></div>
-              <div class="form-group"><label class="form-label">Gender</label><select class="form-select"><option>Male</option><option>Female</option></select></div>
+              <div class="form-group"><label class="form-label">Age</label><input class="form-input" type="number" id="ps-age" value="72"></div>
+              <div class="form-group"><label class="form-label">Gender</label><select class="form-select" id="ps-gender"><option>Male</option><option>Female</option></select></div>
             </div>
-            <div class="form-group"><label class="form-label">Address</label><input class="form-input" value="Hyderabad, Telangana, India"></div>
-            <div class="form-group"><label class="form-label">Emergency Contact</label><input class="form-input" value="+91 98765 43210"></div>
+            <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="ps-addr" value="Hyderabad, Telangana, India"></div>
+            <div class="form-group"><label class="form-label">Emergency Contact</label><input class="form-input" id="ps-phone" value="+91 98765 43210"></div>
             <div class="form-group"><label class="form-label">Health Conditions</label>
               <div class="chip-row" style="margin-top:6px">
                 <div class="chip c-red active" onclick="this.classList.toggle('active')">❤️ Hypertension</div>
@@ -1778,18 +1901,18 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
                 <div class="chip c-blue" onclick="this.classList.toggle('active')">🌾 Gluten Free</div>
               </div>
             </div>
-            <button class="btn btn-primary btn-full" onclick="showToast('✅ Patient profile saved!','success')">💾 Save Profile</button>
+            <button class="btn btn-primary btn-full" onclick="savePatientProfile()">💾 Save Profile</button>
           </div>
         </div>
         <div class="card">
           <div class="card-header"><div class="card-title">👨‍⚕️ Caregiver Details</div></div>
           <div class="card-body">
             <div class="form-row">
-              <div class="form-group"><label class="form-label">Your Name</label><input class="form-input" value="Dr. Suresh Patel"></div>
-              <div class="form-group"><label class="form-label">Relationship</label><select class="form-select"><option>Grandson/Granddaughter</option><option>Son/Daughter</option><option>Doctor</option><option>Nurse</option><option>Other</option></select></div>
+              <div class="form-group"><label class="form-label">Your Name</label><input class="form-input" id="cg-inp-name" value="Dr. Suresh Patel"></div>
+              <div class="form-group"><label class="form-label">Relationship</label><select class="form-select" id="cg-inp-rel"><option>Grandson/Granddaughter</option><option>Son/Daughter</option><option>Doctor</option><option>Nurse</option><option>Other</option></select></div>
             </div>
-            <div class="form-group"><label class="form-label">Your Phone</label><input class="form-input" value="+91 87654 32100"></div>
-            <div class="form-group"><label class="form-label">Your Email</label><input class="form-input" type="email" value="suresh.patel@kims.com"></div>
+            <div class="form-group"><label class="form-label">Your Phone</label><input class="form-input" id="cg-inp-phone" value="+91 87654 32100"></div>
+            <div class="form-group"><label class="form-label">Your Email</label><input class="form-input" type="email" id="cg-inp-email" value="suresh.patel@kims.com"></div>
             <div class="form-group"><label class="form-label">Preferred Alert Method</label>
               <select class="form-select">
                 <option>SMS + App Notification</option>
@@ -1803,7 +1926,7 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
                 <option>1 dose</option><option>2 consecutive doses</option><option>3 doses in a day</option>
               </select>
             </div>
-            <button class="btn btn-success btn-full" onclick="showToast('✅ Caregiver profile saved!','success')">💾 Save Caregiver Settings</button>
+            <button class="btn btn-success btn-full" onclick="saveCaregiverProfile()">💾 Save Caregiver Settings</button>
           </div>
         </div>
       </div>
@@ -1814,8 +1937,8 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
          ====================================================== -->
     <div class="page-section fade-in" id="page-notifications">
       <div class="card">
-        <div class="card-header"><div class="card-title">🔔 Notification Center</div><button class="btn btn-ghost btn-sm" onclick="showToast('✅ All notifications cleared','info')">Clear All</button></div>
-        <div class="card-body p0">
+        <div class="card-header"><div class="card-title">🔔 Notification Center</div><button class="btn btn-ghost btn-sm" onclick="clearNotifications()">Clear All</button></div>
+        <div class="card-body p0" id="notif-list">
           <div class="notif-item"><div class="notif-dot red"></div><div style="flex:1"><div class="notif-text"><strong>🚨 Missed Dose:</strong> Amlodipine 5mg (Morning) was not taken. Please take it now.</div><div class="notif-time">Today, 8:30 AM</div></div><span class="badge badge-red">Urgent</span></div>
           <div class="notif-item"><div class="notif-dot green"></div><div style="flex:1"><div class="notif-text">✅ Metformin 500mg confirmed taken (Morning dose)</div><div class="notif-time">Today, 8:45 AM</div></div></div>
           <div class="notif-item"><div class="notif-dot orange"></div><div style="flex:1"><div class="notif-text">⚠ Medicine stock low: Amlodipine 5mg — only 5 tablets remaining. Order refill.</div><div class="notif-time">Today, 9:00 AM</div></div><span class="badge badge-orange">Stock Alert</span></div>
@@ -1835,10 +1958,9 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
           <div class="card-header"><div class="card-title">📤 Generate Reports</div></div>
           <div class="card-body">
             <div style="display:flex;flex-direction:column;gap:10px">
-              <button class="btn btn-primary btn-full" onclick="showToast('📋 7-day PDF report generated!','success')">📋 7-Day Adherence Report (PDF)</button>
-              <button class="btn btn-ghost btn-full" onclick="showToast('📊 Monthly summary sent!','success')">📊 Monthly Summary Report</button>
-              <button class="btn btn-ghost btn-full" onclick="showToast('🩺 Vitals report exported!','success')">🩺 Vitals History Export (CSV)</button>
-              <button class="btn btn-success btn-full" onclick="showToast('📤 Report sent to Dr. Meera Sharma','success')">📤 Send Report to Doctor</button>
+              <button class="btn btn-primary btn-full" onclick="printReport()">📋 7-Day Adherence Report (Print / PDF)</button>
+              <button class="btn btn-ghost btn-full" onclick="exportCSV()">📥 Export Adherence &amp; Vitals (CSV)</button>
+              <button class="btn btn-success btn-full" onclick="sendDoctorReport()">📤 Send Report to Doctor</button>
             </div>
             <div class="divider"></div>
             <div class="alert info"><span class="alert-icon">💡</span><div>Share reports directly with your doctor before each appointment for a productive visit.</div></div>
@@ -1860,7 +1982,106 @@ body.large-text .dose-btn, body.large-text .meal-btn { font-size: 15px; padding:
       </div>
     </div>
 
+    <!-- ======================================================
+         15. SUBSCRIPTION & PLANS
+         ====================================================== -->
+    <div class="page-section fade-in" id="page-subscription">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💎 MediMate Care Plans &amp; Subscription</div>
+          <div class="billing-toggle">
+            <button class="billing-opt active" id="bill-monthly" onclick="setBillingCycle('monthly')">Monthly</button>
+            <button class="billing-opt" id="bill-yearly" onclick="setBillingCycle('yearly')">Yearly (Save 17%)</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="alert info" id="sub-active-banner" style="margin-bottom:8px">
+            <span class="alert-icon">✅</span>
+            <div id="sub-active-text"><strong>Current Plan: Basic Care (Free)</strong> — Active for Ramesh Chandra. Upgrade anytime for family SMS alerts, multi-patient care, and Smart Box sync.</div>
+          </div>
+
+          <div class="plans-grid">
+            <!-- FREE PLAN -->
+            <div class="plan-card current-plan" id="plan-card-basic">
+              <div class="plan-name">🌱 Basic Care</div>
+              <div class="plan-desc">Essential reminders &amp; double-dose protection for 1 elderly user.</div>
+              <div class="plan-price">
+                <span class="plan-amount" id="price-basic">₹0</span>
+                <span class="plan-cycle" id="cycle-basic">/ month</span>
+              </div>
+              <ul class="plan-features">
+                <li>✅ 1 Patient &amp; 1 Caregiver Profile</li>
+                <li>✅ Morning / Afternoon / Night Timeline</li>
+                <li>✅ Double-Dose Safety Lock</li>
+                <li>✅ Voice &amp; Audio Chime Alarms</li>
+                <li>✅ Water Tracker &amp; 7-Day History</li>
+              </ul>
+              <button class="btn btn-ghost btn-full" id="btn-plan-basic" onclick="openCheckout('basic')">Current Plan</button>
+            </div>
+
+            <!-- FAMILY PLUS -->
+            <div class="plan-card popular" id="plan-card-family">
+              <div class="plan-ribbon">Most Popular</div>
+              <div class="plan-name">⭐ Family Plus</div>
+              <div class="plan-desc">Complete family caregiving, instant SMS alerts &amp; doctor reports.</div>
+              <div class="plan-price">
+                <span class="plan-amount" id="price-family">₹199</span>
+                <span class="plan-cycle" id="cycle-family">/ month</span>
+              </div>
+              <ul class="plan-features">
+                <li>✅ Up to 4 Elderly Patient Profiles</li>
+                <li>✅ Instant SMS &amp; WhatsApp Missed Alerts</li>
+                <li>✅ One-Tap SOS Emergency Dispatch</li>
+                <li>✅ AI Personalized Indian Diet Guidance</li>
+                <li>✅ Auto Refill Reminders &amp; PDF Reports</li>
+              </ul>
+              <button class="btn btn-primary btn-full" id="btn-plan-family" onclick="openCheckout('family')">Upgrade to Family Plus →</button>
+            </div>
+
+            <!-- SMART BOX PRO -->
+            <div class="plan-card" id="plan-card-pro">
+              <div class="plan-name">💎 Smart Box Pro</div>
+              <div class="plan-desc">Full IoT hardware sync + 24/7 priority telehealth doctor support.</div>
+              <div class="plan-price">
+                <span class="plan-amount" id="price-pro">₹499</span>
+                <span class="plan-cycle" id="cycle-pro">/ month</span>
+              </div>
+              <ul class="plan-features">
+                <li>✅ Everything in Family Plus</li>
+                <li>✅ Live 4-Slot Smart Medicine Box Sync</li>
+                <li>✅ Lid-Open Sensor &amp; LED Compartment Alerts</li>
+                <li>✅ Priority 24/7 Doctor Tele-Consult</li>
+                <li>✅ Unlimited Cloud History &amp; Family Access</li>
+              </ul>
+              <button class="btn btn-success btn-full" id="btn-plan-pro" onclick="openCheckout('pro')">Start Smart Box Pro →</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:10px">🧾 Billing &amp; Subscription History</div>
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Plan</th><th>Billing</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="billing-history">
+              <tr><td>Today</td><td><strong>Basic Care</strong></td><td>Monthly</td><td>₹0</td><td><span class="badge badge-green">Active</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </div><!-- end page-content -->
+
+  <!-- OFFICIAL WEBSITE FOOTER -->
+  <footer class="app-footer">
+    <div><strong>MediMate Official</strong> · ARISE Venture · Sreenidhi Institute of Science and Technology (SNIST) · Wadhwani Foundation</div>
+    <div class="footer-links">
+      <button onclick="showPage('subscription')">💎 Pricing &amp; Plans</button>
+      <button onclick="openProfileSetup()">👤 Switch Patient</button>
+      <button onclick="copyShareLink()">🔗 Share Website</button>
+      <button onclick="openFooterInfo('privacy')">🔒 Privacy &amp; Medical Disclaimer</button>
+      <button onclick="openFooterInfo('support')">🛟 Support</button>
+    </div>
+  </footer>
 </div><!-- end main-wrapper -->
 
 <!-- ============================================================
@@ -1898,6 +2119,15 @@ const DB = {
   waterGlasses: 3,
   largeText: false,
   voiceMuted: false,
+  plan: 'basic',
+  billingCycle: 'monthly',
+  billingHistory: [],
+  inventory: { amlodipine: 5, metformin: 28, atorvastatin: 12, aspirin: 23 },
+  customPrescriptions: [],
+  profile: {
+    fname: 'Ramesh', lname: 'Chandra', age: 72, addr: 'Hyderabad, Telangana, India',
+    phone: '+91 98765 43210', cgName: 'Dr. Suresh Patel', cgPhone: '+91 87654 32100', cgEmail: 'suresh.patel@kims.com'
+  },
   vitals: { bpSys: 142, bpDia: 88, sugar: 130, hr: 78, weight: 68, spo2: 97 },
   appointments: [],
   currentRole: 'patient',
@@ -1917,6 +2147,12 @@ try {
   if (typeof saved.water === 'number') DB.waterGlasses = saved.water;
   if (typeof saved.largeText === 'boolean') DB.largeText = saved.largeText;
   if (typeof saved.voiceMuted === 'boolean') DB.voiceMuted = saved.voiceMuted;
+  if (saved.plan) DB.plan = saved.plan;
+  if (saved.billingCycle) DB.billingCycle = saved.billingCycle;
+  if (Array.isArray(saved.billingHistory)) DB.billingHistory = saved.billingHistory;
+  if (saved.inventory) Object.assign(DB.inventory, saved.inventory);
+  if (Array.isArray(saved.customPrescriptions)) DB.customPrescriptions = saved.customPrescriptions;
+  if (saved.profile) Object.assign(DB.profile, saved.profile);
   if (saved.vitals) Object.assign(DB.vitals, saved.vitals);
   if (Array.isArray(saved.appointments)) DB.appointments = saved.appointments;
 } catch(e) {}
@@ -1929,6 +2165,12 @@ function saveState() {
       water: DB.waterGlasses,
       largeText: DB.largeText,
       voiceMuted: DB.voiceMuted,
+      plan: DB.plan,
+      billingCycle: DB.billingCycle,
+      billingHistory: DB.billingHistory,
+      inventory: DB.inventory,
+      customPrescriptions: DB.customPrescriptions,
+      profile: DB.profile,
       vitals: DB.vitals,
       appointments: DB.appointments,
       date: new Date().toDateString()
@@ -1968,7 +2210,8 @@ const pageTitles = {
   'alarms': ['Alarm Settings', 'Configure dose reminders and voice alerts.'],
   'patient-setup': ['Patient Setup', 'Configure patient profile and health conditions.'],
   'notifications': ['Notifications', 'View all alerts and system messages.'],
-  'reports': ['Reports', 'Generate and share health reports.']
+  'reports': ['Reports', 'Generate and share health reports.'],
+  'subscription': ['Plans & Subscription', 'Upgrade for family SMS alerts, multi-patient care, and Smart Box sync.']
 };
 
 function showPage(pageId) {
@@ -1978,6 +2221,9 @@ function showPage(pageId) {
 
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => { if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+pageId+"'")) n.classList.add('active'); });
+
+  const sb = document.getElementById('sidebar');
+  if (sb) sb.classList.remove('mobile-open');
 
   const info = pageTitles[pageId] || [pageId, ''];
   const tt = document.getElementById('page-title-text'); if(tt) tt.textContent = info[0];
@@ -2042,9 +2288,21 @@ function takeDose(id, name) {
 
   // Update adherence row
   const adhRow = document.getElementById('adh-' + id);
-  if (adhRow) { adhRow.className = 'notif-item'; adhRow.querySelector('.notif-dot').className = 'notif-dot green'; }
+  if (adhRow) {
+    adhRow.className = 'notif-item';
+    const dot = adhRow.querySelector('.notif-dot'); if (dot) dot.className = 'notif-dot green';
+    const txt = adhRow.querySelector('.notif-text'); if (txt) txt.innerHTML = `${name} — <strong>Taken</strong>`;
+  }
+
+  // Deduct 1 tablet from inventory
+  const invKey = id.startsWith('amlodipine') ? 'amlodipine' : id.startsWith('metformin') ? 'metformin' : id.startsWith('atorva') ? 'atorvastatin' : id.startsWith('aspirin') ? 'aspirin' : null;
+  if (invKey && DB.inventory[invKey] > 0) {
+    DB.inventory[invKey] -= 1;
+    renderInventory();
+  }
 
   updateStats();
+  addNotification('green', `✅ ${name} confirmed taken by ${DB.profile.fname}.`);
   showToast(`✅ ${name} confirmed taken!`, 'success');
   speakText(`${name} confirmed. Excellent work taking care of your health today!`);
   saveState();
@@ -2084,6 +2342,13 @@ function updateStats() {
     const el = document.getElementById(id);
     if (el) el.textContent = [DB.totalDoses, taken, pending, missed][i];
   });
+  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setTxt('cg-missed', missed);
+  setTxt('cg-taken', taken);
+  setTxt('cg-pending', pending);
+  setTxt('cg-rate', `${pct}%`);
+  const cgAlert = document.getElementById('cg-alert-box');
+  if (cgAlert) cgAlert.style.display = missed > 0 ? 'flex' : 'none';
   const badge = document.getElementById('badge-missed');
   if (badge) { badge.textContent = missed; badge.style.display = missed > 0 ? '' : 'none'; }
   const sa = document.getElementById('sidebar-adherence');
@@ -2323,25 +2588,75 @@ function showToast(msg, type = 'info') {
 }
 
 // ===== PRESCRIPTIONS =====
+function renderCustomPrescription(p) {
+  const emojis = {White:'⚪',Red:'🔴',Blue:'🔵',Green:'🟢',Yellow:'🟡',Purple:'🟣',Orange:'🟠'};
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><strong>${p.name}</strong></td><td>${p.dose}</td><td>${p.time}</td><td>${p.meal}</td><td>${p.cond}</td><td>${emojis[p.color]||'●'} ${p.shape}, ${p.color}</td><td><button class="btn btn-danger btn-xs" onclick="removePrescript('${p.id}', this)">Remove</button></td>`;
+  const pt = document.getElementById('presc-table');
+  if (pt) pt.appendChild(tr);
+
+  // Inject into Today's Medicines periods
+  const periods = [];
+  if (p.time === 'Morning' || p.time === 'Morning + Night' || p.time === 'All Three') periods.push('morning');
+  if (p.time === 'Afternoon' || p.time === 'All Three') periods.push('afternoon');
+  if (p.time === 'Night' || p.time === 'Morning + Night' || p.time === 'All Three') periods.push('night');
+  periods.forEach(per => {
+    const container = document.getElementById('pd-' + per);
+    if (!container) return;
+    const doseId = `${p.id}-${per[0]}`;
+    if (document.getElementById('card-' + doseId)) return;
+    const row = document.createElement('div');
+    row.className = 'med-row';
+    row.id = 'card-' + doseId;
+    row.innerHTML = `
+      <div class="pill-circle" style="background:rgba(2,132,199,0.16)">💊</div>
+      <div class="med-info">
+        <div class="med-name">${p.name}</div>
+        <div class="med-sub">${p.dose} · ${p.meal} · ${p.cond}</div>
+        <div class="med-tags">
+          <span class="tag tag-blue">${emojis[p.color]||'●'} ${p.shape}, ${p.color}</span>
+          <span class="tag tag-orange">${p.meal}</span>
+        </div>
+      </div>
+      <div class="med-actions">
+        <button class="dose-btn take" id="btn-${doseId}" onclick="takeDose('${doseId}','${p.name.replace(/'/g, '')}')">✓ Mark Taken</button>
+      </div>`;
+    container.appendChild(row);
+  });
+}
+
+function removePrescript(pid, btnEl) {
+  DB.customPrescriptions = DB.customPrescriptions.filter(x => x.id !== pid);
+  ['m','a','n'].forEach(s => { const c = document.getElementById(`card-${pid}-${s}`); if (c) c.remove(); });
+  if (btnEl) btnEl.closest('tr').remove();
+  saveState();
+  showToast('🗑 Prescription removed', 'warning');
+}
+
 function addPrescript() {
   const name = document.getElementById('nm-name').value.trim();
   if (!name) { showToast('⚠️ Please enter medicine name', 'warning'); return; }
-  const dose = document.getElementById('nm-dose').value || '1 Tablet';
-  const time = document.getElementById('nm-time').value;
-  const meal = document.getElementById('nm-meal').value;
-  const color = document.getElementById('nm-color').value;
-  const shape = document.getElementById('nm-shape').value;
-  const cond = document.getElementById('nm-cond').value || 'General';
-  const emojis = {White:'⚪',Red:'🔴',Blue:'🔵',Green:'🟢',Yellow:'🟡',Purple:'🟣',Orange:'🟠'};
-  const row = document.createElement('tr');
-  row.innerHTML = `<td><strong>${name}</strong></td><td>${dose}</td><td>${time}</td><td>${meal}</td><td>${cond}</td><td>${emojis[color]||'●'} ${shape}, ${color}</td><td><button class="btn btn-danger btn-xs" onclick="this.closest('tr').remove();showToast('🗑 Removed '+this.closest('tr').querySelector('strong').textContent,'warning')">Remove</button></td>`;
-  document.getElementById('presc-table').appendChild(row);
+  const p = {
+    id: 'custom-' + Date.now(),
+    name,
+    dose: document.getElementById('nm-dose').value || '1 Tablet',
+    time: document.getElementById('nm-time').value,
+    meal: document.getElementById('nm-meal').value,
+    color: document.getElementById('nm-color').value,
+    shape: document.getElementById('nm-shape').value,
+    cond: document.getElementById('nm-cond').value || 'General'
+  };
+  DB.customPrescriptions.push(p);
+  renderCustomPrescription(p);
   document.getElementById('nm-name').value = '';
   document.getElementById('nm-dose').value = '';
   document.getElementById('nm-cond').value = '';
   document.getElementById('add-presc-form').style.display = 'none';
-  showToast(`✅ ${name} added to prescription!`, 'success');
-  DB.totalDoses++; updateStats();
+  DB.totalDoses += (p.time === 'All Three' ? 3 : p.time === 'Morning + Night' ? 2 : 1);
+  updateStats();
+  addNotification('blue', `💊 New prescription added: ${p.name} (${p.time}, ${p.meal}).`);
+  saveState();
+  showToast(`✅ ${name} added to Schedule & Prescriptions!`, 'success');
 }
 
 // ===== VITALS =====
@@ -2394,9 +2709,40 @@ function logVitals() {
   if (weight) DB.vitals.weight = weight;
   if (spo2) DB.vitals.spo2 = spo2;
   renderVitals();
+  addNotification('blue', `📈 Vitals updated: BP ${DB.vitals.bpSys}/${DB.vitals.bpDia} mmHg · Sugar ${DB.vitals.sugar} mg/dL.`);
   saveState();
   showToast(`✅ Vitals updated: BP ${DB.vitals.bpSys}/${DB.vitals.bpDia} · Sugar ${DB.vitals.sugar} mg/dL`, 'success');
   speakText(`Vitals logged successfully. Blood pressure ${DB.vitals.bpSys} over ${DB.vitals.bpDia}, blood sugar ${DB.vitals.sugar} milligrams per deciliter.`);
+}
+
+// ===== INVENTORY =====
+function renderInventory() {
+  ['amlodipine','metformin','atorvastatin','aspirin'].forEach(k => {
+    const count = DB.inventory[k] ?? 0;
+    const numEl = document.getElementById('inv-num-' + k);
+    const barEl = document.getElementById('inv-bar-' + k);
+    if (numEl) {
+      numEl.textContent = count;
+      numEl.className = 'inv-num ' + (count <= 7 ? 'low' : count <= 15 ? 'medium' : 'ok');
+    }
+    if (barEl) {
+      barEl.style.width = `${Math.min(100, Math.round((count / 30) * 100))}%`;
+      barEl.className = 'progress-fill ' + (count <= 7 ? 'fill-red' : count <= 15 ? 'fill-orange' : 'fill-green');
+    }
+  });
+}
+
+function refillMed(key, qty) {
+  DB.inventory[key] = (DB.inventory[key] || 0) + qty;
+  renderInventory();
+  saveState();
+  addNotification('green', `📦 Refilled +${qty} tablets of ${key.charAt(0).toUpperCase()+key.slice(1)}.`);
+  showToast(`✅ Added +${qty} tablets to ${key} stock!`, 'success');
+}
+
+function requestAllRefill() {
+  addNotification('orange', `📋 Refill reminder sent to caregiver ${DB.profile.cgName} (${DB.profile.cgPhone}).`);
+  showToast(`📋 Refill alert sent to ${DB.profile.cgName}!`, 'success');
 }
 
 // ===== APPOINTMENTS =====
@@ -2434,6 +2780,7 @@ function saveAppt() {
   const appt = { doc, spec, day: String(dt.getDate()).padStart(2, '0'), month: months[dt.getMonth()], time: formattedTime };
   DB.appointments.push(appt);
   appendApptRow(appt);
+  addNotification('blue', `📅 Appointment scheduled with ${doc} on ${appt.day} ${appt.month} at ${appt.time}.`);
   saveState();
   document.getElementById('ap-doc').value = '';
   document.getElementById('ap-spec').value = '';
@@ -2441,13 +2788,267 @@ function saveAppt() {
   showToast(`📅 Appointment with ${doc} saved!`, 'success');
 }
 
+// ===== SUBSCRIPTION & BILLING =====
+const PLAN_INFO = {
+  basic:  { name: 'Basic Care',    badge: '💎 Basic (Free)',   tag: 'FREE',   monthly: '₹0',   yearly: '₹0' },
+  family: { name: 'Family Plus',   badge: '⭐ Family Plus',    tag: 'PLUS',   monthly: '₹199', yearly: '₹1,999' },
+  pro:    { name: 'Smart Box Pro', badge: '💎 Smart Box Pro',  tag: 'PRO',    monthly: '₹499', yearly: '₹4,999' }
+};
+
+function setBillingCycle(cycle) {
+  DB.billingCycle = cycle;
+  document.getElementById('bill-monthly').classList.toggle('active', cycle === 'monthly');
+  document.getElementById('bill-yearly').classList.toggle('active', cycle === 'yearly');
+  ['basic','family','pro'].forEach(k => {
+    const pEl = document.getElementById('price-' + k);
+    const cEl = document.getElementById('cycle-' + k);
+    if (pEl) pEl.textContent = PLAN_INFO[k][cycle];
+    if (cEl) cEl.textContent = cycle === 'monthly' ? '/ month' : '/ year';
+  });
+  saveState();
+}
+
+function renderPlanUI() {
+  const info = PLAN_INFO[DB.plan] || PLAN_INFO.basic;
+  const topPill = document.getElementById('topbar-plan-pill');
+  const navTag = document.getElementById('nav-plan-tag');
+  const heroBadge = document.getElementById('hero-plan-badge');
+  const subText = document.getElementById('sub-active-text');
+  if (topPill) topPill.textContent = info.badge;
+  if (navTag) navTag.textContent = info.tag;
+  if (heroBadge) heroBadge.textContent = `⭐ Plan: ${info.name}`;
+  if (subText) subText.innerHTML = `<strong>Current Plan: ${info.name}</strong> (${DB.billingCycle}) — Active for ${DB.profile.fname} ${DB.profile.lname}. All features unlocked for this tier.`;
+
+  ['basic','family','pro'].forEach(k => {
+    const card = document.getElementById('plan-card-' + k);
+    const btn = document.getElementById('btn-plan-' + k);
+    if (card) card.classList.toggle('current-plan', k === DB.plan);
+    if (btn) {
+      if (k === DB.plan) {
+        btn.className = 'btn btn-ghost btn-full';
+        btn.textContent = '✅ Active Plan';
+      } else if (k === 'basic') {
+        btn.className = 'btn btn-ghost btn-full';
+        btn.textContent = 'Switch to Basic (Free)';
+      } else if (k === 'family') {
+        btn.className = 'btn btn-primary btn-full';
+        btn.textContent = 'Upgrade to Family Plus →';
+      } else {
+        btn.className = 'btn btn-success btn-full';
+        btn.textContent = 'Start Smart Box Pro →';
+      }
+    }
+  });
+
+  const bh = document.getElementById('billing-history');
+  if (bh && DB.billingHistory.length > 0) {
+    bh.innerHTML = DB.billingHistory.map(b =>
+      `<tr><td>${b.date}</td><td><strong>${b.plan}</strong></td><td>${b.cycle}</td><td>${b.amount}</td><td><span class="badge badge-green">Active</span></td></tr>`
+    ).join('');
+  }
+}
+
+function openCheckout(planKey) {
+  if (planKey === DB.plan) {
+    showToast(`✅ ${PLAN_INFO[planKey].name} is already your active plan.`, 'info');
+    return;
+  }
+  const p = PLAN_INFO[planKey];
+  const price = p[DB.billingCycle];
+  document.getElementById('modal-icon').textContent = '💎';
+  document.getElementById('modal-title').textContent = `Activate ${p.name}`;
+  document.getElementById('modal-subtitle').textContent = `${price} / ${DB.billingCycle === 'monthly' ? 'month' : 'year'} · Cancel anytime`;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;font-size:13px">
+      <div><strong>Account:</strong> ${DB.profile.fname} ${DB.profile.lname}</div>
+      <div style="margin-top:4px;color:var(--text-muted)">Caregiver Alerts: ${DB.profile.cgPhone}</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Payment / Trial Option</label>
+      <select class="form-select" id="checkout-method">
+        <option>🎁 Start 7-Day Free Trial (₹0 today)</option>
+        <option>📱 UPI (GPay / PhonePe / Paytm)</option>
+        <option>💳 Debit / Credit Card</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="activatePlan('${planKey}')">✅ Confirm &amp; Activate ${p.name}</button>`;
+  document.getElementById('modal-confirm').style.display = 'none';
+  document.getElementById('modal-snooze').textContent = 'Cancel';
+  document.getElementById('modal-snooze').onclick = closeModal;
+  document.getElementById('alarm-overlay').classList.add('open');
+}
+
+function activatePlan(planKey) {
+  DB.plan = planKey;
+  const p = PLAN_INFO[planKey];
+  const now = new Date().toLocaleDateString();
+  DB.billingHistory.unshift({ date: now, plan: p.name, cycle: DB.billingCycle, amount: p[DB.billingCycle] });
+  renderPlanUI();
+  saveState();
+  closeModal();
+  addNotification('green', `💎 Subscription updated to ${p.name} (${p[DB.billingCycle]}).`);
+  showToast(`🎉 Welcome to ${p.name}! All features are now active.`, 'success');
+  speakText(`Congratulations! Your MediMate ${p.name} subscription is now active.`);
+}
+
+// ===== PROFILE PERSONALIZATION & OFFICIAL WEBSITE TOOLS =====
+function applyProfileUI() {
+  const fullName = `${DB.profile.fname} ${DB.profile.lname}`.trim();
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('sidebar-patient-name', fullName);
+  set('hero-greeting', `Welcome, ${fullName}`);
+  set('cg-patient-name', `${fullName}, ${DB.profile.age}`);
+  set('cg-patient-meta', `📍 ${DB.profile.addr.split(',')[0]} · ${DB.profile.phone}`);
+  const inp = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  inp('ps-fname', DB.profile.fname);
+  inp('ps-lname', DB.profile.lname);
+  inp('ps-age', DB.profile.age);
+  inp('ps-addr', DB.profile.addr);
+  inp('ps-phone', DB.profile.phone);
+  inp('cg-inp-name', DB.profile.cgName);
+  inp('cg-inp-phone', DB.profile.cgPhone);
+  inp('cg-inp-email', DB.profile.cgEmail);
+}
+
+function openProfileSetup() {
+  document.getElementById('modal-icon').textContent = '👤';
+  document.getElementById('modal-title').textContent = 'Personalize MediMate User';
+  document.getElementById('modal-subtitle').textContent = 'Switch or customize patient & caregiver details';
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="qp-fname" value="${DB.profile.fname}"></div>
+      <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="qp-lname" value="${DB.profile.lname}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Age</label><input class="form-input" type="number" id="qp-age" value="${DB.profile.age}"></div>
+      <div class="form-group"><label class="form-label">Caregiver Phone</label><input class="form-input" id="qp-phone" value="${DB.profile.phone}"></div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="applyQuickProfile()">💾 Save &amp; Switch User</button>`;
+  document.getElementById('modal-confirm').style.display = 'none';
+  document.getElementById('modal-snooze').textContent = '✖ Close';
+  document.getElementById('modal-snooze').onclick = closeModal;
+  document.getElementById('alarm-overlay').classList.add('open');
+}
+
+function applyQuickProfile() {
+  DB.profile.fname = document.getElementById('qp-fname').value.trim() || DB.profile.fname;
+  DB.profile.lname = document.getElementById('qp-lname').value.trim() || DB.profile.lname;
+  DB.profile.age = Number(document.getElementById('qp-age').value) || DB.profile.age;
+  DB.profile.phone = document.getElementById('qp-phone').value.trim() || DB.profile.phone;
+  applyProfileUI();
+  renderPlanUI();
+  saveState();
+  closeModal();
+  showToast(`✅ Active patient updated to ${DB.profile.fname} ${DB.profile.lname}`, 'success');
+}
+
+function savePatientProfile() {
+  DB.profile.fname = document.getElementById('ps-fname').value.trim() || 'Ramesh';
+  DB.profile.lname = document.getElementById('ps-lname').value.trim() || 'Chandra';
+  DB.profile.age = Number(document.getElementById('ps-age').value) || 72;
+  DB.profile.addr = document.getElementById('ps-addr').value.trim() || 'Hyderabad';
+  DB.profile.phone = document.getElementById('ps-phone').value.trim() || '+91 98765 43210';
+  applyProfileUI();
+  renderPlanUI();
+  saveState();
+  showToast('✅ Patient profile saved across app!', 'success');
+}
+
+function saveCaregiverProfile() {
+  DB.profile.cgName = document.getElementById('cg-inp-name').value.trim() || DB.profile.cgName;
+  DB.profile.cgPhone = document.getElementById('cg-inp-phone').value.trim() || DB.profile.cgPhone;
+  DB.profile.cgEmail = document.getElementById('cg-inp-email').value.trim() || DB.profile.cgEmail;
+  saveState();
+  showToast(`✅ Caregiver settings saved for ${DB.profile.cgName}!`, 'success');
+}
+
+function copyShareLink() {
+  const url = location.href.startsWith('http') ? location.origin : 'https://singular-squirrel-620649.netlify.app';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(`🔗 Copied link: ${url}`, 'success')).catch(() => showToast(`🌐 Website URL: ${url}`, 'info'));
+  } else {
+    showToast(`🌐 Share URL: ${url}`, 'info');
+  }
+}
+
+function openFooterInfo(type) {
+  const isPrivacy = type === 'privacy';
+  document.getElementById('modal-icon').textContent = isPrivacy ? '🔒' : '🛟';
+  document.getElementById('modal-title').textContent = isPrivacy ? 'Privacy & Medical Disclaimer' : 'MediMate Support';
+  document.getElementById('modal-subtitle').textContent = 'MediMate Official · ARISE · SNIST';
+  document.getElementById('modal-body').innerHTML = isPrivacy
+    ? `<div style="font-size:13px;line-height:1.6;color:var(--text-main)">
+        <p><strong>Data Privacy:</strong> Your medication schedules, vitals, and preferences are stored securely on your device.</p>
+        <p style="margin-top:8px"><strong>Medical Notice:</strong> MediMate assists with reminders, double-dose safety locking, and meal tracking. Always consult your physician before changing prescribed dosages.</p>
+      </div>`
+    : `<div style="font-size:13px;line-height:1.6;color:var(--text-main)">
+        <p><strong>Team ARISE (SNIST):</strong> M. Pravalika, G. Uma Dharani, U. Vinay Charan</p>
+        <p style="margin-top:8px"><strong>Caregiver Helpline:</strong> ${DB.profile.cgPhone}</p>
+        <p style="margin-top:8px"><strong>Web Portal:</strong> https://singular-squirrel-620649.netlify.app</p>
+      </div>`;
+  document.getElementById('modal-confirm').style.display = 'none';
+  document.getElementById('modal-snooze').textContent = '✖ Close';
+  document.getElementById('modal-snooze').onclick = closeModal;
+  document.getElementById('alarm-overlay').classList.add('open');
+}
+
+// ===== NOTIFICATIONS & REPORTS =====
+function addNotification(dotColor, message) {
+  const list = document.getElementById('notif-list');
+  if (!list) return;
+  const now = new Date();
+  const timeStr = `${(now.getHours() % 12) || 12}:${String(now.getMinutes()).padStart(2,'0')} ${now.getHours() >= 12 ? 'PM' : 'AM'}`;
+  const item = document.createElement('div');
+  item.className = 'notif-item';
+  item.innerHTML = `<div class="notif-dot ${dotColor}"></div><div style="flex:1"><div class="notif-text">${message}</div><div class="notif-time">Today, ${timeStr}</div></div>`;
+  list.prepend(item);
+}
+
+function clearNotifications() {
+  const list = document.getElementById('notif-list');
+  if (list) list.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px">All caught up — no unread notifications.</div>';
+  showToast('✅ Notifications cleared', 'info');
+}
+
+function exportCSV() {
+  const rows = [
+    ['Patient', 'Plan', 'BP', 'Blood Sugar', 'Heart Rate', 'Weight', 'SpO2', 'Doses Taken', 'Doses Missed'],
+    [`${DB.profile.fname} ${DB.profile.lname}`, DB.plan, `${DB.vitals.bpSys}/${DB.vitals.bpDia}`, DB.vitals.sugar, DB.vitals.hr, DB.vitals.weight, DB.vitals.spo2, DB.taken, DB.missed]
+  ];
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `MediMate_Health_Report_${DB.profile.fname}.csv`;
+  a.click();
+  showToast('📥 Downloaded CSV Health Report!', 'success');
+}
+
+function printReport() {
+  showToast('🖨 Opening printable PDF / Print dialog...', 'info');
+  setTimeout(() => window.print(), 250);
+}
+
+function sendDoctorReport() {
+  addNotification('green', `📤 Health & Adherence report emailed to ${DB.profile.cgName} (${DB.profile.cgEmail}).`);
+  showToast(`📤 Report sent to ${DB.profile.cgName}!`, 'success');
+}
+
 // ===== INIT =====
 window.addEventListener('load', () => {
   if (DB.largeText) document.body.classList.add('large-text');
   const vt = document.getElementById('btn-voice-toggle');
   if (vt) vt.textContent = DB.voiceMuted ? '🔇' : '🔊';
+  applyProfileUI();
+  setBillingCycle(DB.billingCycle);
+  renderPlanUI();
   renderWater();
   renderVitals();
+  renderInventory();
+  DB.customPrescriptions.forEach(p => {
+    renderCustomPrescription(p);
+    DB.totalDoses += (p.time === 'All Three' ? 3 : p.time === 'Morning + Night' ? 2 : 1);
+  });
   DB.appointments.forEach(appendApptRow);
   updateStats();
 
@@ -2457,14 +3058,18 @@ window.addEventListener('load', () => {
     const card = document.getElementById('card-' + id);
     if (btn) { btn.className = 'dose-btn taken-st'; btn.textContent = '✅ Taken'; btn.disabled = false; }
     if (card) { card.classList.remove('overdue'); card.classList.add('taken'); }
+    const adhRow = document.getElementById('adh-' + id);
+    if (adhRow) {
+      const dot = adhRow.querySelector('.notif-dot'); if (dot) dot.className = 'notif-dot green';
+    }
   });
   DB.eatenMeals.forEach(period => {
     const btn = document.getElementById(`meal-${period}-btn`);
     if (btn) { btn.className = 'meal-btn eaten'; btn.innerHTML = '✅ Meal Eaten & Confirmed!'; btn.disabled = true; }
   });
 
-  setTimeout(() => showToast(DB.missed > 0 ? '👋 Welcome to MediMate! You have 1 missed dose today.' : '👋 Welcome to MediMate! All morning doses are up to date.', DB.missed > 0 ? 'warning' : 'success'), 800);
-  setTimeout(() => speakText(DB.missed > 0 ? 'Welcome to MediMate. Good morning, Ramesh. You have one missed dose and upcoming doses today.' : 'Welcome to MediMate. Good morning, Ramesh. All your morning medicines are confirmed.'), 1500);
+  setTimeout(() => showToast(DB.missed > 0 ? `👋 Welcome, ${DB.profile.fname}! You have 1 missed dose today.` : `👋 Welcome, ${DB.profile.fname}! All morning doses are up to date.`, DB.missed > 0 ? 'warning' : 'success'), 800);
+  setTimeout(() => speakText(DB.missed > 0 ? `Welcome to MediMate. Good morning, ${DB.profile.fname}. You have one missed dose and upcoming doses today.` : `Welcome to MediMate. Good morning, ${DB.profile.fname}. All your morning medicines are confirmed.`), 1500);
 });
 </script>
 </body>
