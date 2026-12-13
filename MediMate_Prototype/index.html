@@ -1121,8 +1121,39 @@ try {
   if (!Array.isArray(DB.loginHistory)) DB.loginHistory = [];
 } catch(e) {}
 
-function saveState() {
+function saveState(recordLogin = false) {
   try { localStorage.setItem('medimate-v3-state', JSON.stringify(DB)); } catch(e) {}
+  if (DB.isLoggedIn && DB.profile && DB.profile.mobile) {
+    try {
+      fetch('/api/user/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profile: DB.profile,
+          medicines: DB.medicines,
+          takenDoseKeys: DB.takenDoseKeys,
+          doseHistory: DB.doseHistory,
+          vitals: DB.vitals,
+          textLang: DB.textLang,
+          voiceLang: DB.voiceLang,
+          recordLogin
+        })
+      }).catch(() => {});
+    } catch(e) {}
+  }
+}
+
+async function fetchServerUsersLog() {
+  try {
+    const r = await fetch('/api/users');
+    if (r.ok) {
+      const data = await r.json();
+      if (Array.isArray(data.users) && data.users.length) {
+        DB.loginHistory = data.users;
+        renderLoginAudit();
+      }
+    }
+  } catch(e) {}
 }
 
 // ================================================================
@@ -1393,7 +1424,7 @@ async function verifyOTPAndEnter() {
   const u = otpSession.pendingProfile;
   DB.isLoggedIn = true;
 
-  // Apply ONLY this user's own details and medicines
+  // Apply ONLY this user's own details and medicines (syncing with server when running locally)
   if (authMode === 'signup') {
     DB.profile = u;
     DB.medicines = [...signupTempMeds];
@@ -1401,14 +1432,45 @@ async function verifyOTPAndEnter() {
     DB.eatenMeals = [];
     DB.doseHistory = [];
   } else if (authMode === 'caregiver') {
+    const lookupPhone = u.linkedPatientMobile || u.mobile;
+    let loadedFromServer = false;
+    try {
+      const lr = await fetch('/api/user/by-mobile?mobile=' + encodeURIComponent(lookupPhone));
+      if (lr.ok) {
+        const ldata = await lr.json();
+        if (ldata.found && ldata.profile) {
+          DB.profile = ldata.profile;
+          DB.medicines = ldata.medicines || [];
+          DB.takenDoseKeys = ldata.takenDoseKeys || [];
+          DB.doseHistory = ldata.doseHistory || [];
+          DB.vitals = ldata.vitals || DB.vitals;
+          loadedFromServer = true;
+        }
+      }
+    } catch(e) {}
+    if (!loadedFromServer && !DB.profile.name) DB.profile = { ...u, name: u.name + ' (Caregiver)' };
     DB.profile.caregivers = Array.from(new Set([...(DB.profile.caregivers || []), u.mobile]));
-    if (!DB.profile.name) DB.profile = { ...u, name: u.name + ' (Caregiver)' };
     DB.currentRole = 'caregiver';
   } else {
-    // Sign in updates user identity without wiping existing saved meds unless empty
-    DB.profile.name = u.name;
-    DB.profile.email = u.email;
-    DB.profile.mobile = u.mobile;
+    let loadedFromServer = false;
+    try {
+      const lr = await fetch('/api/user/by-mobile?mobile=' + encodeURIComponent(u.mobile));
+      if (lr.ok) {
+        const ldata = await lr.json();
+        if (ldata.found && ldata.profile) {
+          DB.profile = ldata.profile;
+          DB.medicines = ldata.medicines || [];
+          DB.takenDoseKeys = ldata.takenDoseKeys || [];
+          DB.doseHistory = ldata.doseHistory || [];
+          loadedFromServer = true;
+        }
+      }
+    } catch(e) {}
+    if (!loadedFromServer) {
+      DB.profile.name = u.name;
+      DB.profile.email = u.email;
+      DB.profile.mobile = u.mobile;
+    }
   }
 
   DB.loginHistory.unshift({
@@ -1422,7 +1484,8 @@ async function verifyOTPAndEnter() {
   applyTranslations();
   renderAll();
   if (u.role === 'caregiver') switchRole('caregiver');
-  saveState();
+  saveState(true);
+  fetchServerUsersLog();
 
   // Send update confirmation message + Voice Assistant announcement in selected language
   const medsDesc = DB.medicines.length
@@ -2083,6 +2146,7 @@ window.addEventListener('load', () => {
   if (DB.isLoggedIn && DB.profile.name) {
     document.getElementById('auth-gate').classList.add('hidden');
     if (DB.currentRole === 'caregiver') switchRole('caregiver');
+    fetchServerUsersLog();
   } else {
     document.getElementById('auth-gate').classList.remove('hidden');
   }
