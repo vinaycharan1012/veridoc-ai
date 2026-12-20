@@ -2,6 +2,7 @@
 MediMate — Full Backend & Static Web Server (Zero External Dependencies)
 Serves the MediMate web app + SQLite user/medicine persistence + OTP API.
 """
+import gzip
 import hashlib
 import hmac
 import http.server
@@ -12,6 +13,7 @@ import smtplib
 import socket
 import socketserver
 import sqlite3
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -21,6 +23,17 @@ PORT = int(os.environ.get("PORT", "8080"))
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(DIRECTORY, "medimate.db")
 OTP_SECRET = os.environ.get("OTP_SECRET", "medimate-arise-snist-local-secret").encode("utf-8")
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH, timeout=30.0, check_same_thread=False)
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+        conn.execute("PRAGMA busy_timeout = 30000")
+    except Exception:
+        pass
+    return conn
 
 
 def get_lan_ip():
@@ -40,7 +53,7 @@ def norm_phone(num):
 
 
 def init_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = get_db()
     conn.execute("""
         CREATE TABLE IF NOT EXISTS users (
             mobile_key TEXT PRIMARY KEY,
@@ -167,16 +180,48 @@ def dispatch_external_otp(name, email, mobile, otp):
 
 
 class MediMateHandler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRECTORY, **kwargs)
 
+    def send_bytes(self, body, content_type, status=200, extra_headers=None):
+        use_gzip = False
+        if len(body) > 512 and "gzip" in self.headers.get("Accept-Encoding", "").lower():
+            body = gzip.compress(body, compresslevel=6)
+            use_gzip = True
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            if use_gzip:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def do_OPTIONS(self):
+        try:
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def send_json(self, data, status=200):
         body = json.dumps(data).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        self.send_bytes(body, "application/json; charset=utf-8", status=status)
 
     def read_json_body(self):
         length = int(self.headers.get("Content-Length", "0"))
@@ -186,14 +231,26 @@ class MediMateHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/favicon.ico":
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if parsed.path in ("/", "/index.html"):
+            idx = os.path.join(DIRECTORY, "index.html")
+            if os.path.exists(idx):
+                with open(idx, "rb") as f:
+                    return self.send_bytes(f.read(), "text/html; charset=utf-8", extra_headers={"Cache-Control": "no-cache"})
+
         if parsed.path == "/api/health":
-            conn = sqlite3.connect(DB_PATH)
+            conn = get_db()
             count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             conn.close()
-            return self.send_json({"status": "ok", "users": count, "server": "MediMate Python Server"})
+            return self.send_json({"status": "ok", "users": count, "server": "MediMate Python Server", "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")})
 
         if parsed.path == "/api/users":
-            conn = sqlite3.connect(DB_PATH)
+            conn = get_db()
             rows = conn.execute(
                 "SELECT name, email, mobile, role, info, verified_at FROM login_audit ORDER BY id DESC LIMIT 30"
             ).fetchall()
@@ -210,7 +267,7 @@ class MediMateHandler(http.server.SimpleHTTPRequestHandler):
             key = norm_phone(qs.get("mobile", [""])[0])
             if not key:
                 return self.send_json({"found": False}, 404)
-            conn = sqlite3.connect(DB_PATH)
+            conn = get_db()
             row = conn.execute(
                 "SELECT name, email, mobile, role, text_lang, voice_lang, profile_json, medicines_json, taken_json, history_json, vitals_json FROM users WHERE mobile_key = ?",
                 (key,)
@@ -277,7 +334,7 @@ class MediMateHandler(http.server.SimpleHTTPRequestHandler):
             if not key:
                 return self.send_json({"ok": False, "reason": "missing_mobile"}, 400)
             now_str = time.strftime("%Y-%m-%d %H:%M:%S")
-            conn = sqlite3.connect(DB_PATH)
+            conn = get_db()
             conn.execute(
                 """
                 INSERT INTO users (mobile_key, name, email, mobile, role, text_lang, voice_lang, profile_json, medicines_json, taken_json, history_json, vitals_json, updated_at)
